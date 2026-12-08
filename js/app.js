@@ -1,7 +1,7 @@
 const map = L.map("map", {
   zoomControl: false,
-  center: [14.5995, 120.9842],
-  zoom: 11,
+  center: [14.6255, 121.1245],
+  zoom: 12,
 });
 
 L.control.zoom({ position: "bottomright" }).addTo(map);
@@ -42,6 +42,43 @@ btnSatellite.addEventListener("click", () => {
   btnSatellite.classList.add("active");
   btnStreet.classList.remove("active");
 });
+
+// Fallback sample parcels if data/land_projects.json cannot be reached
+const FALLBACK_PROJECTS = [
+  {
+    id: "antipolo-ridge",
+    name: "Antipolo Ridge Parcel",
+    location: "Cupang, Antipolo, Rizal",
+    area: "1,250 sqm",
+    price: "₱18,750,000",
+    status: "Available",
+    lat: 14.6255,
+    lng: 121.1245,
+    description: "Elevated corner lot with overlooking city views and concrete road access.",
+  },
+  {
+    id: "marikina-valley-hub",
+    name: "Valley Commercial Lot",
+    location: "Marikina Heights, Metro Manila",
+    area: "840 sqm",
+    price: "₱29,400,000",
+    status: "Reserved",
+    lat: 14.6507,
+    lng: 121.1165,
+    description: "High-visibility frontage suited for mixed-use retail or boutique office development.",
+  },
+  {
+    id: "quezon-city-lot",
+    name: "Commonwealth Prime Parcel",
+    location: "Quezon City, Metro Manila",
+    area: "1,500 sqm",
+    price: "₱45,000,000",
+    status: "Available",
+    lat: 14.676,
+    lng: 121.0437,
+    description: "Accessible commercial-residential lot near major transit corridors.",
+  },
+];
 
 // App state
 let allProjects = [];
@@ -92,6 +129,8 @@ function normalizeProjects(raw) {
     }));
   } else if (raw && Array.isArray(raw.projects)) {
     items = raw.projects;
+  } else if (raw && Array.isArray(raw.items)) {
+    items = raw.items;
   } else if (raw && Array.isArray(raw.data)) {
     items = raw.data;
   }
@@ -104,10 +143,10 @@ function normalizeProjects(raw) {
         id: String(item.id ?? index),
         name: item.name ?? item.title ?? item.project_name ?? `Project ${index + 1}`,
         location: item.location ?? item.municipality ?? item.city ?? item.address ?? "",
-        price: item.price ?? item.price_per_sqm ?? "",
+        price: item.price ?? item.price_per_sqm ?? item.budget ?? "",
         area: item.area ?? item.size ?? item.lot_area ?? item.hectares ?? "",
-        status: item.status ?? item.type ?? "",
-        description: item.description ?? item.notes ?? "",
+        status: item.status ?? item.type ?? item.category ?? "",
+        description: item.description ?? item.details ?? item.notes ?? "",
         lat,
         lng,
       };
@@ -147,6 +186,8 @@ function selectProject(project) {
     duration: 0.7,
   });
 
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${project.lat},${project.lng}`;
+
   detailContent.innerHTML = `
     <div class="detail-title">${escapeHtml(project.name)}</div>
     ${project.location ? `<div class="detail-sub">${escapeHtml(project.location)}</div>` : ""}
@@ -156,6 +197,9 @@ function selectProject(project) {
       ${project.area ? `<div class="detail-stat"><span>Area</span>${escapeHtml(project.area)}</div>` : ""}
       ${project.status ? `<div class="detail-stat"><span>Status</span>${escapeHtml(project.status)}</div>` : ""}
       <div class="detail-stat"><span>Coordinates</span>${project.lat.toFixed(4)}, ${project.lng.toFixed(4)}</div>
+    </div>
+    <div style="margin-top: 12px;">
+      <a href="${directionsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:9px 12px;border-radius:10px;background:#0071e3;color:#fff;font-size:13px;font-weight:600;text-decoration:none;">Open Directions</a>
     </div>
   `;
   detailPanel.classList.remove("hidden");
@@ -175,7 +219,6 @@ function render(projects, fitToBounds = false) {
   const bounds = [];
 
   projects.forEach((project) => {
-    // Map pill marker
     const marker = L.marker([project.lat, project.lng], {
       icon: createPillIcon(project, project.id === activeId),
     }).addTo(markerGroup);
@@ -184,7 +227,6 @@ function render(projects, fitToBounds = false) {
     markersById.set(project.id, marker);
     bounds.push([project.lat, project.lng]);
 
-    // Sidebar card
     const card = document.createElement("div");
     card.className = `project-card ${project.id === activeId ? "active" : ""}`;
     card.dataset.id = project.id;
@@ -211,11 +253,13 @@ async function initApp() {
     const res = await fetch("./data/land_projects.json");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const raw = await res.json();
-    allProjects = normalizeProjects(raw);
+    const parsed = normalizeProjects(raw);
+    allProjects = parsed.length ? parsed : FALLBACK_PROJECTS;
     render(allProjects, true);
   } catch (err) {
-    console.error("Failed to load land_projects.json:", err);
-    listEl.innerHTML = `<div class="project-meta" style="padding: 12px;">Could not load data/land_projects.json.</div>`;
+    console.warn("Using fallback data because data/land_projects.json failed to load:", err);
+    allProjects = FALLBACK_PROJECTS;
+    render(allProjects, true);
   }
 }
 
