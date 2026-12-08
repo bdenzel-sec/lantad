@@ -1,897 +1,607 @@
-/* =========================================================
-   LANTAD PROTOTYPE — STATE & CONFIG
-========================================================= */
-const STORAGE_KEY = 'lantad_projects_v1';
-const DEMO_EMAIL = 'admin@lantad.ph';
-const DEMO_PASS = 'lantad2026';
-
-let baseProjects = [];
-let projects = [];
-let priceCheckExecuted = false;
-let isLoggedIn = false;
-let activeCity = 'All';
-let activeStatus = 'All';
-let selectedProjectId = null;
-
-let map = null;
-let markersLayer = null;
-const markerLookup = {};
-
-/* =========================================================
-   CORE ENGINE: 0.5x – 2.0x MARKET RANGE CHECK
-========================================================= */
-function evaluateProject(p) {
-  const area = Number(p.landAreaSqm);
-  const marketRate = Number(p.marketRatePerSqm);
-  const declared = Number(p.declaredPrice);
-
-  const estMarketValue = area * marketRate;
-  const minValid = estMarketValue * 0.5;
-  const maxValid = estMarketValue * 2.0;
-  const derivedRate = area > 0 ? declared / area : 0;
-  const ratio = estMarketValue > 0 ? declared / estMarketValue : 0;
-  const variancePct = estMarketValue > 0 ? ((declared - estMarketValue) / estMarketValue) * 100 : 0;
-
-  const isFlagged = declared < minValid || declared > maxValid;
-  const direction = declared > maxValid ? 'above' : declared < minValid ? 'below' : 'within';
+const STORAGE_KEY = "lantad_projects_v1";
+const AUTH_KEY = "lantad_auth_v1";
 
 const STATE = {
-  map: null,
   projects: [],
-  filtered: [],
-  markers: new Map(),
+  isChecked: false,
+  cityFilter: "All",
+  statusFilter: "All",
   selectedId: null,
-  activeFilter: "all",
-  searchQuery: "",
-  savedIds: new Set(JSON.parse(localStorage.getItem("saved_land_projects") || "[]")),
+  isLoggedIn: localStorage.getItem(AUTH_KEY) === "true",
+  map: null,
+  markersLayer: null,
 };
 
-const FALLBACK_PROJECTS = [
-  {
-    id: "antipolo-ridge",
-    name: "Antipolo Ridge Parcel",
-    category: "Residential",
-    status: "Available",
-    location: "Cupang, Antipolo, Rizal",
-    area: "1,250 sqm",
-    price: "₱18,750,000",
-    lat: 14.6255,
-    lng: 121.1245,
-    description: "Elevated corner lot with overlooking city views, concrete road access, and clean title.",
-  },
-  {
-    id: "marikina-valley-hub",
-    name: "Valley Commercial Lot",
-    category: "Commercial",
-    status: "Reserved",
-    location: "Marikina Heights, Metro Manila",
-    area: "840 sqm",
-    price: "₱29,400,000",
-    lat: 14.6507,
-    lng: 121.1165,
-    description: "High-visibility frontage suited for mixed-use retail or boutique office development.",
-  },
-  {
-    id: "tanay-highlands",
-    name: "Sierra Agro-Estate",
-    category: "Agricultural",
-    status: "Available",
-    location: "Tanay, Rizal",
-    area: "4,800 sqm",
-    price: "₱9,600,000",
-    lat: 14.5824,
-    lng: 121.2862,
-    description: "Gently rolling terrain with natural spring water access and cool mountain climate.",
-  },
-];
+// Formatters
+const phpFormatter = new Intl.NumberFormat("en-PH", {
+  style: "currency",
+  currency: "PHP",
+  maximumFractionDigits: 0,
+});
 
-// Normalize flexible JSON schemas so your existing land_projects.json works smoothly
-function normalizeProject(raw, index) {
-  const lat = Number(raw.lat ?? raw.latitude ?? raw.coordinates?.lat);
-  const lng = Number(raw.lng ?? raw.lon ?? raw.longitude ?? raw.coordinates?.lng);
-return {
-    ...p,
-    estMarketValue,
-    minValid,
-    maxValid,
-    derivedPricePerSqm: derivedRate,
-    ratio,
-    variancePct,
-    isFlagged,
-    direction,
-    status: isFlagged ? 'Potential Malicious Project' : 'Within Market Range'
-    id: String(raw.id ?? `project-${index + 1}`),
-    name: raw.name || raw.title || `Project ${index + 1}`,
-    category: raw.category || raw.type || "Land",
-    status: raw.status || "Available",
-    location: raw.location || raw.address || "Location not specified",
-    area: raw.area || raw.lot_area || raw.size || "—",
-    price: raw.price || raw.budget || "On Request",
-    image: raw.image || raw.photo || "",
-    description: raw.description || raw.details || "No description provided yet.",
-    lat: Number.isFinite(lat) ? lat : 14.6255,
-    lng: Number.isFinite(lng) ? lng : 121.1245,
-};
+const numFormatter = new Intl.NumberFormat("en-PH", {
+  maximumFractionDigits: 2,
+});
+
+function formatPHP(val) {
+  return Number.isFinite(val) ? phpFormatter.format(val) : "—";
 }
 
-function formatPHP(amount) {
-  return '₱' + Math.round(amount).toLocaleString('en-PH');
-}
-
-function formatShortPHP(amount) {
-  if (amount >= 1e9) return '₱' + (amount / 1e9).toFixed(2) + 'B';
-  if (amount >= 1e6) return '₱' + (amount / 1e6).toFixed(1) + 'M';
-  return formatPHP(amount);
 function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (m) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
   }[m]));
 }
 
-/* =========================================================
-   INITIALIZATION & DATA LOADING
-========================================================= */
-async function initApp() {
-  try {
-    // Load from your GitHub data folder (tries root path, then parent path)
-    let res = await fetch('./data/land_projects.json');
-    if (!res.ok) res = await fetch('../data/land_projects.json');
-    baseProjects = await res.json();
-  } catch (err) {
-    console.error('Failed to fetch data/land_projects.json. Run via Live Server or GitHub Pages.', err);
-    showToast('Could not load data/land_projects.json. Open via Live Server or GitHub Pages.');
-    baseProjects = [];
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.remove("hidden");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => toast.classList.add("hidden"), 2600);
+}
+
+// Normalize records from data/land_projects.json or Admin edits
+function normalizeProject(raw, index) {
+  const area = Number(raw.area_sqm ?? raw.area ?? raw.lot_area ?? 1000) || 1000;
+  const marketRate = Number(raw.market_rate_per_sqm ?? raw.market_rate ?? raw.benchmark_rate ?? 15000) || 15000;
+  const declared = Number(raw.declared_price ?? raw.price ?? raw.amount ?? area * marketRate) || 0;
+  const lat = Number(raw.lat ?? raw.latitude ?? raw.coordinates?.lat ?? 14.5764);
+  const lng = Number(raw.lng ?? raw.lon ?? raw.longitude ?? raw.coordinates?.lng ?? 121.0851);
+
+  let sources = [];
+  if (Array.isArray(raw.sources)) {
+    sources = raw.sources;
+  } else if (raw.source) {
+    sources = [raw.source];
   }
 
-  const saved = localStorage.getItem(STORAGE_KEY);
-  const rawList = saved ? JSON.parse(saved) : baseProjects;
-  projects = rawList.map(evaluateProject);
-
-  // Run initial check so Welcome KPIs populate immediately
-  priceCheckExecuted = true;
-  updateWelcomeKPIs();
-  renderAdminTable();
-function statusClass(status = "") {
-  const s = status.toLowerCase();
-  if (s.includes("reserv") || s.includes("pend")) return "reserved";
-  if (s.includes("sold") || s.includes("clos")) return "sold";
-  return "available";
+  return {
+    id: String(raw.id ?? `LNT-${String(index + 1).padStart(3, "0")}`),
+    title: raw.title ?? raw.name ?? raw.project_name ?? `Land Project ${index + 1}`,
+    city: raw.city ?? raw.municipality ?? "Pasig City",
+    barangay: raw.barangay ?? raw.location ?? "Unspecified Barangay",
+    lat: Number.isFinite(lat) ? lat : 14.5764,
+    lng: Number.isFinite(lng) ? lng : 121.0851,
+    area,
+    marketRate,
+    declared,
+    sources,
+  };
 }
 
-function persistProjects() {
-  const cleanToSave = projects.map(({
-    id, title, city, barangay, lat, lng, landAreaSqm, declaredPrice, derivedPricePerSqm, marketRatePerSqm, sources
-  }) => ({
-    id, title, city, barangay, lat, lng, landAreaSqm, declaredPrice, derivedPricePerSqm, marketRatePerSqm, sources
-  }));
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanToSave));
-function showToast(msg) {
-  const el = document.getElementById("toast");
-  el.textContent = msg;
-  el.classList.add("show");
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+function evaluateProject(p) {
+  const marketValue = p.area * p.marketRate;
+  const minAcceptable = marketValue * 0.5;
+  const maxAcceptable = marketValue * 2.0;
+  const ratio = marketValue > 0 ? p.declared / marketValue : 1;
+  const derivedRate = p.area > 0 ? p.declared / p.area : 0;
+  const isNormal = p.declared >= minAcceptable && p.declared <= maxAcceptable;
+
+  return {
+    marketValue,
+    minAcceptable,
+    maxAcceptable,
+    ratio,
+    derivedRate,
+    isNormal,
+    status: !STATE.isChecked
+      ? "Not Yet Checked"
+      : isNormal
+      ? "Within Market Range"
+      : "Potential Malicious Project",
+  };
 }
 
-/* =========================================================
-   VIEW NAVIGATION
-========================================================= */
+function saveToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE.projects));
+}
+
+// =========================================================
+// NAVIGATION & AUTH
+// =========================================================
 function showView(viewName) {
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.getElementById(`view-${viewName}`).classList.add('active');
+  if (viewName === "admin" && !STATE.isLoggedIn) {
+    viewName = "login";
+  }
 
-  if (viewName === 'explorer') {
-    initMapIfNeeded();
+  document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
+  const target = document.getElementById(`view-${viewName}`);
+  if (target) target.classList.add("active");
+
+  updateAuthButtons();
+
+  if (viewName === "welcome") {
+    updateWelcomeKPIs();
+  } else if (viewName === "explorer") {
+    initMap();
     setTimeout(() => {
-      map.invalidateSize();
-      renderExplorer();
+      STATE.map.invalidateSize();
+      renderExplorer(true);
     }, 60);
-async function loadProjects() {
-  try {
-    const res = await fetch("data/land_projects.json");
-    if (!res.ok) throw new Error("JSON not found");
-    const data = await res.json();
-    const list = Array.isArray(data) ? data : (data.projects || data.items || []);
-    if (!list.length) throw new Error("Empty JSON");
-    return list.map(normalizeProject);
-  } catch {
-    showToast("Showing sample data (check data/land_projects.json)");
-    return FALLBACK_PROJECTS.map(normalizeProject);
-}
-  if (viewName === 'welcome') updateWelcomeKPIs();
-  if (viewName === 'admin') renderAdminTable();
-  updateAuthButton();
+  } else if (viewName === "admin") {
+    renderAdminTable();
+  }
 }
 
 function openExplorerWithCity(city) {
-  activeCity = city;
-  document.querySelectorAll('.seg-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.city === city);
-async function initApp() {
-  const { Map } = await google.maps.importLibrary("maps");
-  const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
-  const { LatLngBounds } = await google.maps.importLibrary("core");
-
-  STATE.AdvancedMarkerElement = AdvancedMarkerElement;
-  STATE.LatLngBounds = LatLngBounds;
-
-  STATE.map = new Map(document.getElementById("map"), {
-    center: { lat: 14.6255, lng: 121.1245 },
-    zoom: 12,
-    mapId: "DEMO_MAP_ID",
-    disableDefaultUI: true,
-    clickableIcons: false,
-    gestureHandling: "greedy",
-});
-  showView('explorer');
+  STATE.cityFilter = city;
+  document.querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.city === city);
+  });
+  showView("explorer");
 }
 
-function updateWelcomeKPIs() {
-  const total = projects.length;
-  const flagged = projects.filter(p => p.isFlagged).length;
-  const normal = total - flagged;
-  const totalValue = projects.reduce((sum, p) => sum + Number(p.declaredPrice), 0);
-
-  document.getElementById('kpi-total').textContent = total;
-  document.getElementById('kpi-normal').textContent = normal;
-  document.getElementById('kpi-flagged').textContent = flagged;
-  document.getElementById('kpi-value').textContent = formatShortPHP(totalValue);
-}
-  STATE.map.addListener("click", () => closeDetail());
-
-/* =========================================================
-   END-TO-END ACTION: RUN PRICE CHECK
-========================================================= */
-function runPriceCheck(notify = false) {
-  projects = projects.map(evaluateProject);
-  priceCheckExecuted = true;
-  STATE.projects = await loadProjects();
-  buildCategoryPills();
-  bindControls();
-  applyFilters(true);
-
-  updateWelcomeKPIs();
-  renderExplorer();
-  renderAdminTable();
-
-  if (selectedProjectId) {
-    const selected = projects.find(p => p.id === selectedProjectId);
-    if (selected) openDrawer(selected);
+function updateAuthButtons() {
+  const navBtn = document.getElementById("nav-auth-btn");
+  if (navBtn) {
+    navBtn.textContent = STATE.isLoggedIn ? "Admin Repository" : "Staff Login";
   }
-
-  if (notify) {
-    const flaggedCount = projects.filter(p => p.isFlagged).length;
-    showToast(`Price check complete: ${flaggedCount} of ${projects.length} projects flagged outside market range.`);
-  // Support shareable deep link (?project=id)
-  const deepId = new URLSearchParams(window.location.search).get("project");
-  if (deepId && STATE.projects.some((p) => p.id === deepId)) {
-    selectProject(deepId);
-}
-}
-
-/* =========================================================
-   MAP & EXPLORER (SCREEN 2)
-========================================================= */
-function initMapIfNeeded() {
-  if (map) return;
-  map = L.map('map').setView([14.62, 121.09], 12);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors'
-  }).addTo(map);
-  markersLayer = L.layerGroup().addTo(map);
-}
-function buildCategoryPills() {
-  const container = document.getElementById("filter-pills");
-  const categories = [...new Set(STATE.projects.map((p) => p.category))];
-
-function setCityFilter(city) {
-  activeCity = city;
-  document.querySelectorAll('.seg-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.city === city);
-  categories.forEach((cat) => {
-    const btn = document.createElement("button");
-    btn.className = "pill";
-    btn.dataset.filter = `cat:${cat}`;
-    btn.textContent = cat;
-    btn.setAttribute("role", "tab");
-    btn.setAttribute("aria-selected", "false");
-    container.appendChild(btn);
-});
-  renderExplorer();
-}
-
-function setStatusFilter(status) {
-  activeStatus = status;
-  document.querySelectorAll('.pill').forEach(pill => {
-    pill.classList.toggle('active', pill.dataset.status === status);
-  container.addEventListener("click", (e) => {
-    const pill = e.target.closest(".pill");
-    if (!pill) return;
-    container.querySelectorAll(".pill").forEach((p) => {
-      p.classList.remove("active");
-      p.setAttribute("aria-selected", "false");
-    });
-    pill.classList.add("active");
-    pill.setAttribute("aria-selected", "true");
-    STATE.activeFilter = pill.dataset.filter;
-    applyFilters(true);
-});
-  renderExplorer();
-}
-
-function getFilteredProjects() {
-  const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
-  return projects.filter(p => {
-    const matchCity = activeCity === 'All' || p.city === activeCity;
-    const matchStatus = activeStatus === 'All' || (priceCheckExecuted && p.status === activeStatus);
-    const matchSearch = !q ||
-      p.title.toLowerCase().includes(q) ||
-      p.barangay.toLowerCase().includes(q) ||
-      p.city.toLowerCase().includes(q) ||
-      p.id.toLowerCase().includes(q);
-    return matchCity && matchStatus && matchSearch;
-  });
-}
-function applyFilters(shouldFitBounds = false) {
-  const q = STATE.searchQuery.toLowerCase();
-
-function renderExplorer() {
-  const listEl = document.getElementById('project-list');
-  const countEl = document.getElementById('sidebar-count');
-  const statusPill = document.getElementById('check-status-pill');
-  const filtered = getFilteredProjects();
-
-  countEl.textContent = `SHOWING ${filtered.length} LAND PROJECT${filtered.length === 1 ? '' : 'S'}`;
-  statusPill.textContent = priceCheckExecuted ? 'Checked (0.5×–2.0×)' : 'Unchecked';
-  statusPill.classList.toggle('checked', priceCheckExecuted);
-
-  // Render Sidebar Cards
-  listEl.innerHTML = filtered.map(p => {
-    const badgeClass = !priceCheckExecuted ? 'badge-gray' : p.isFlagged ? 'badge-red' : 'badge-green';
-    const badgeIcon = !priceCheckExecuted ? '?' : p.isFlagged ? '&#9888;' : '&#10003;';
-    const badgeText = !priceCheckExecuted ? 'Pending Check' : p.status;
-
-    return `
-      <article class="project-card ${p.id === selectedProjectId ? 'selected' : ''}" onclick="selectProject('${p.id}')">
-        <div class="card-top">
-          <span class="tag tag-neutral">LAND PURCHASE</span>
-          <span class="mono" style="font-size:11px; color:#64748B;">${p.id}</span>
-        </div>
-        <div class="card-title">${p.title}</div>
-        <div class="card-meta">${p.city} • Brgy. ${p.barangay} • ${Number(p.landAreaSqm).toLocaleString()} sq m</div>
-        <div class="card-prices">
-          <div class="price-col">
-            <span>Declared Price</span>
-            <strong class="mono">${formatShortPHP(p.declaredPrice)}</strong>
-          </div>
-          <div class="price-col">
-            <span>Est. Market Value</span>
-            <strong class="mono">${formatShortPHP(p.estMarketValue)}</strong>
-          </div>
-        </div>
-        <span class="badge ${badgeClass}">${badgeIcon} ${badgeText}</span>
-      </article>
-    `;
-  }).join('');
-
-  // Render Map Pins
-  if (!map || !markersLayer) return;
-  markersLayer.clearLayers();
-  Object.keys(markerLookup).forEach(k => delete markerLookup[k]);
-
-  const bounds = [];
-  filtered.forEach(p => {
-    const colorClass = !priceCheckExecuted ? 'pin-gray' : p.isFlagged ? 'pin-red' : 'pin-green';
-    const selectedClass = p.id === selectedProjectId ? 'pin-selected' : '';
-    const icon = L.divIcon({
-      className: 'custom-pin-wrapper',
-      html: `<div class="pin-marker ${colorClass} ${selectedClass}"></div>`,
-      iconSize: [18, 18],
-      iconAnchor: [9, 9]
-    });
-  STATE.filtered = STATE.projects.filter((p) => {
-    if (STATE.activeFilter === "saved" && !STATE.savedIds.has(p.id)) return false;
-    if (STATE.activeFilter.startsWith("cat:") && p.category !== STATE.activeFilter.slice(4)) return false;
-    if (q) {
-      const hay = `${p.name} ${p.location} ${p.category} ${p.status} ${p.description}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-
-    const marker = L.marker([p.lat, p.lng], { icon })
-      .bindTooltip(`<strong>${p.title}</strong><br>${formatShortPHP(p.declaredPrice)} vs ${formatShortPHP(p.estMarketValue)} mkt`)
-      .on('click', () => selectProject(p.id));
-  renderList();
-  renderMarkers();
-
-    marker.addTo(markersLayer);
-    markerLookup[p.id] = marker;
-    bounds.push([p.lat, p.lng]);
-  });
-  const count = STATE.filtered.length;
-  document.getElementById("result-count").textContent =
-    `${count} ${count === 1 ? "project" : "projects"} shown`;
-
-  if (bounds.length > 0 && !selectedProjectId) {
-    map.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 });
-  }
-  if (shouldFitBounds && count > 0) fitVisibleBounds();
-}
-
-function selectProject(id) {
-  selectedProjectId = id;
-  const project = projects.find(p => p.id === id);
-  if (!project) return;
-function renderList() {
-  const listEl = document.getElementById("project-list");
-
-  renderExplorer();
-  if (map) {
-    map.flyTo([project.lat, project.lng], 15, { duration: 0.6 });
-  if (!STATE.filtered.length) {
-    listEl.innerHTML = `<div class="empty-state">No matching land projects found. Try clearing your search or filter.</div>`;
-    return;
-}
-  openDrawer(project);
-
-  listEl.innerHTML = STATE.filtered.map((p) => `
-    <button class="project-card ${STATE.selectedId === p.id ? "selected" : ""}" data-id="${escapeHtml(p.id)}">
-      <div class="card-top">
-        <h2 class="card-title">${escapeHtml(p.name)}</h2>
-        <span class="status-badge">
-          <span class="status-dot ${statusClass(p.status)}"></span>
-          ${escapeHtml(p.status)}
-        </span>
-      </div>
-      <div class="card-meta">
-        <span>${escapeHtml(p.location)}</span>
-        <span>&middot;</span>
-        <span>${escapeHtml(p.area)}</span>
-      </div>
-    </button>
-  `).join("");
-
-  listEl.querySelectorAll(".project-card").forEach((card) => {
-    card.addEventListener("click", () => selectProject(card.dataset.id));
-  });
-}
-
-/* =========================================================
-   PROJECT INSPECTION DRAWER (SCREEN 3)
-========================================================= */
-function openDrawer(p) {
-  document.getElementById('drawer-city').textContent = p.city;
-  document.getElementById('drawer-title').textContent = p.title;
-
-  const alertEl = document.getElementById('drawer-alert');
-  if (p.isFlagged) {
-    const reason = p.direction === 'above' ? 'exceeds' : 'falls below';
-    alertEl.className = 'alert-box alert-red';
-    alertEl.innerHTML = `
-      <strong>&#9888; Potential Malicious Project</strong><br>
-      Declared price (<strong>${formatPHP(p.declaredPrice)}</strong>) ${reason} the acceptable market range
-      (${formatShortPHP(p.minValid)} – ${formatShortPHP(p.maxValid)}).
-    `;
-  } else {
-    alertEl.className = 'alert-box alert-green';
-    alertEl.innerHTML = `
-      <strong>&#10003; Within Market Range</strong><br>
-      Declared price falls within the 0.5× – 2.0× local market benchmark (${formatShortPHP(p.minValid)} – ${formatShortPHP(p.maxValid)}).
-    `;
-  }
-function renderMarkers() {
-  STATE.markers.forEach(({ marker }) => { marker.map = null; });
-  STATE.markers.clear();
-
-  const sign = p.variancePct >= 0 ? '+' : '';
-  const varianceEl = document.getElementById('drawer-variance');
-  varianceEl.textContent = `${sign}${p.variancePct.toFixed(1)}% (${p.ratio.toFixed(2)}× Market)`;
-  varianceEl.className = `mono variance-label ${p.isFlagged ? 'text-red' : 'text-green'}`;
-
-  document.getElementById('drawer-range-text').textContent = `${formatShortPHP(p.minValid)} – ${formatShortPHP(p.maxValid)}`;
-  document.getElementById('drawer-declared-text').textContent = formatShortPHP(p.declaredPrice);
-
-  const maxScale = Math.max(p.maxValid, p.declaredPrice) || 1;
-  document.getElementById('bar-market').style.width = `${Math.min(100, (p.maxValid / maxScale) * 100)}%`;
-  const declaredBar = document.getElementById('bar-declared');
-  declaredBar.style.width = `${Math.min(100, (p.declaredPrice / maxScale) * 100)}%`;
-  declaredBar.className = `bar-fill ${p.isFlagged ? 'bar-red' : 'bar-navy'}`;
-
-  document.getElementById('detail-barangay').textContent = p.barangay;
-  document.getElementById('detail-area').textContent = `${Number(p.landAreaSqm).toLocaleString()} sq m`;
-  document.getElementById('detail-market-rate').textContent = `${formatPHP(p.marketRatePerSqm)} / sq m`;
-  document.getElementById('detail-market-val').textContent = formatPHP(p.estMarketValue);
-  document.getElementById('detail-range').textContent = `${formatPHP(p.minValid)} – ${formatPHP(p.maxValid)}`;
-  document.getElementById('detail-declared').textContent = formatPHP(p.declaredPrice);
-  document.getElementById('detail-derived-rate').textContent = `${formatPHP(p.derivedPricePerSqm)} / sq m`;
-  document.getElementById('detail-coords').textContent = `${Number(p.lat).toFixed(4)}° N, ${Number(p.lng).toFixed(4)}° E`;
-
-  const sourcesEl = document.getElementById('detail-sources');
-  sourcesEl.innerHTML = (p.sources && p.sources.length)
-    ? p.sources.map((url, idx) => `<li><a href="${url}" target="_blank" rel="noopener">Source ${idx + 1}: ${url}</a></li>`).join('')
-    : '<li style="font-size:12px; color:#64748B;">No source links provided.</li>';
-
-  document.getElementById('inspection-drawer').classList.remove('hidden');
-}
-  STATE.filtered.forEach((p) => {
-    const pin = document.createElement("div");
-    pin.className = `map-pin ${STATE.selectedId === p.id ? "active" : ""}`;
-    pin.innerHTML = `<span class="status-dot ${statusClass(p.status)}"></span><span>${escapeHtml(p.name)}</span>`;
-
-function closeDrawer() {
-  selectedProjectId = null;
-  document.getElementById('inspection-drawer').classList.add('hidden');
-  renderExplorer();
-}
-    const marker = new STATE.AdvancedMarkerElement({
-      map: STATE.map,
-      position: { lat: p.lat, lng: p.lng },
-      content: pin,
-      title: p.name,
-    });
-
-/* =========================================================
-   STAFF LOGIN & INVALID CREDENTIALS (SCREENS 4 & 5)
-========================================================= */
-function handleLogin(event) {
-  event.preventDefault();
-  const emailInput = document.getElementById('login-email');
-  const passInput = document.getElementById('login-password');
-  const errorBox = document.getElementById('login-error');
-
-  if (emailInput.value.trim() === DEMO_EMAIL && passInput.value === DEMO_PASS) {
-    isLoggedIn = true;
-    errorBox.classList.add('hidden');
-    emailInput.classList.remove('input-error');
-    passInput.classList.remove('input-error');
-    showToast('Signed in as Staff Admin.');
-    showView('admin');
-  } else {
-    errorBox.classList.remove('hidden');
-    emailInput.classList.add('input-error');
-    passInput.classList.add('input-error');
-  }
-    marker.addListener("click", () => selectProject(p.id));
-    STATE.markers.set(p.id, { marker, pin });
-  });
 }
 
 function handleAuthNav() {
-  showView(isLoggedIn ? 'admin' : 'login');
-}
-function selectProject(id) {
-  const project = STATE.projects.find((p) => p.id === id);
-  if (!project) return;
-
-function updateAuthButton() {
-  const btn = document.getElementById('nav-auth-btn');
-  if (btn) btn.textContent = isLoggedIn ? 'Admin Repo' : 'Staff Login';
-}
-  STATE.selectedId = id;
-
-function logout() {
-  isLoggedIn = false;
-  document.getElementById('login-form').reset();
-  showToast('Logged out.');
-  showView('welcome');
-}
-  // Update active pin & list highlight
-  STATE.markers.forEach(({ pin }, key) => pin.classList.toggle("active", key === id));
-  document.querySelectorAll(".project-card").forEach((el) => {
-    el.classList.toggle("selected", el.dataset.id === id);
-  });
-
-/* =========================================================
-   ADMIN REPOSITORY & CRUD (SCREEN 6)
-========================================================= */
-function renderAdminTable() {
-  const tbody = document.getElementById('admin-table-body');
-  if (!tbody) return;
-
-  tbody.innerHTML = projects.map(p => {
-    const badgeClass = p.isFlagged ? 'badge-red' : 'badge-green';
-    const badgeIcon = p.isFlagged ? '&#9888;' : '&#10003;';
-    return `
-      <tr>
-        <td class="mono">${p.id}</td>
-        <td><strong>${p.title}</strong><br><span style="font-size:12px; color:#64748B;">Brgy. ${p.barangay}</span></td>
-        <td>${p.city}</td>
-        <td class="num mono">${Number(p.landAreaSqm).toLocaleString()}</td>
-        <td class="num mono">${formatPHP(p.estMarketValue)}</td>
-        <td class="num mono">${formatPHP(p.declaredPrice)}</td>
-        <td><span class="badge ${badgeClass}">${badgeIcon} ${p.status}</span></td>
-        <td>
-          <div class="table-actions">
-            <button class="btn btn-outline btn-xs" onclick="openProjectModal('${p.id}')">Edit</button>
-            <button class="btn btn-outline btn-xs" onclick="jumpToMap('${p.id}')">Map</button>
-            <button class="btn btn-outline btn-xs text-red" onclick="deleteProject('${p.id}')">Delete</button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join('');
-  // Smooth spatial pan & zoom
-  STATE.map.panTo({ lat: project.lat, lng: project.lng });
-  if (STATE.map.getZoom() < 14) STATE.map.setZoom(15);
-
-  renderDetailSheet(project);
+  showView(STATE.isLoggedIn ? "admin" : "login");
 }
 
-function renderDetailSheet(p) {
-  const isSaved = STATE.savedIds.has(p.id);
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+function handleLogin(event) {
+  event.preventDefault();
+  const email = document.getElementById("login-email").value.trim().toLowerCase();
+  const password = document.getElementById("login-password").value;
+  const errBox = document.getElementById("login-error");
 
-  const content = document.getElementById("detail-content");
-  content.innerHTML = `
-    ${p.image ? `<img class="detail-image" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" />` : ""}
-    <span class="status-badge">
-      <span class="status-dot ${statusClass(p.status)}"></span>
-      ${escapeHtml(p.status)} &middot; ${escapeHtml(p.category)}
-    </span>
-    <h2 class="detail-title">${escapeHtml(p.name)}</h2>
-    <p class="detail-location">${escapeHtml(p.location)}</p>
-
-    <div class="metrics-grid">
-      <div class="metric-box">
-        <span class="metric-label">Lot Area</span>
-        <span class="metric-value">${escapeHtml(p.area)}</span>
-      </div>
-      <div class="metric-box">
-        <span class="metric-label">Price</span>
-        <span class="metric-value">${escapeHtml(p.price)}</span>
-      </div>
-    </div>
-
-    <p class="detail-desc">${escapeHtml(p.description)}</p>
-
-    <div class="action-row">
-      <a class="btn-primary" href="${directionsUrl}" target="_blank" rel="noopener">Directions</a>
-      <button class="btn-secondary" id="save-btn">${isSaved ? "Saved ✓" : "Save"}</button>
-      <button class="btn-secondary" id="share-btn">Share</button>
-    </div>
-  `;
-
-  document.getElementById("save-btn").addEventListener("click", () => toggleSave(p.id));
-  document.getElementById("share-btn").addEventListener("click", () => shareProject(p.id));
-  document.getElementById("detail-sheet").classList.remove("hidden");
-}
-
-function jumpToMap(id) {
-  activeCity = 'All';
-  activeStatus = 'All';
-  showView('explorer');
-  setTimeout(() => selectProject(id), 120);
-function closeDetail() {
-  STATE.selectedId = null;
-  document.getElementById("detail-sheet").classList.add("hidden");
-  STATE.markers.forEach(({ pin }) => pin.classList.remove("active"));
-  document.querySelectorAll(".project-card").forEach((el) => el.classList.remove("selected"));
-}
-
-function openProjectModal(editId = null) {
-  const modal = document.getElementById('project-modal');
-  const form = document.getElementById('project-form');
-  form.reset();
-
-  if (editId) {
-    const p = projects.find(item => item.id === editId);
-    if (!p) return;
-    document.getElementById('modal-title').textContent = `Edit ${p.id}`;
-    document.getElementById('form-id').value = p.id;
-    document.getElementById('form-title').value = p.title;
-    document.getElementById('form-city').value = p.city;
-    document.getElementById('form-barangay').value = p.barangay;
-    document.getElementById('form-lat').value = p.lat;
-    document.getElementById('form-lng').value = p.lng;
-    document.getElementById('form-area').value = p.landAreaSqm;
-    document.getElementById('form-market-rate').value = p.marketRatePerSqm;
-    document.getElementById('form-declared').value = p.declaredPrice;
-    document.getElementById('form-source').value = (p.sources && p.sources[0]) || '';
-function toggleSave(id) {
-  if (STATE.savedIds.has(id)) {
-    STATE.savedIds.delete(id);
-    showToast("Removed from Saved");
-} else {
-    document.getElementById('modal-title').textContent = 'Add Land Project';
-    document.getElementById('form-id').value = '';
-    STATE.savedIds.add(id);
-    showToast("Saved to your shortlist");
-}
-
-  updateLiveFlagPreview();
-  modal.classList.remove('hidden');
-  localStorage.setItem("saved_land_projects", JSON.stringify([...STATE.savedIds]));
-  const project = STATE.projects.find((p) => p.id === id);
-  if (project) renderDetailSheet(project);
-  if (STATE.activeFilter === "saved") applyFilters(false);
-}
-
-function closeProjectModal() {
-  document.getElementById('project-modal').classList.add('hidden');
-async function shareProject(id) {
-  const url = new URL(window.location.href);
-  url.searchParams.set("project", id);
-  try {
-    await navigator.clipboard.writeText(url.toString());
-    showToast("Project link copied");
-  } catch {
-    showToast("Unable to copy link");
+  if (email === "admin@lantad.ph" && password === "lantad2026") {
+    STATE.isLoggedIn = true;
+    localStorage.setItem(AUTH_KEY, "true");
+    errBox.classList.add("hidden");
+    showToast("Signed in as Lantad Staff");
+    showView("admin");
+  } else {
+    errBox.classList.remove("hidden");
   }
 }
 
-function updateLiveFlagPreview() {
-  const area = Number(document.getElementById('form-area').value);
-  const rate = Number(document.getElementById('form-market-rate').value);
-  const declared = Number(document.getElementById('form-declared').value);
-  const box = document.getElementById('live-flag-preview');
-
-  if (!area || !rate || !declared) {
-    box.className = 'live-preview';
-    box.textContent = 'Enter area, market rate, and declared price to preview the automated flag.';
-function fitVisibleBounds() {
-  if (STATE.filtered.length === 1) {
-    const p = STATE.filtered[0];
-    STATE.map.panTo({ lat: p.lat, lng: p.lng });
-    STATE.map.setZoom(15);
-return;
-}
-  const bounds = new STATE.LatLngBounds();
-  STATE.filtered.forEach((p) => bounds.extend({ lat: p.lat, lng: p.lng }));
-  STATE.map.fitBounds(bounds, { top: 60, right: 60, bottom: 60, left: window.innerWidth > 820 ? 400 : 40 });
+function logout() {
+  STATE.isLoggedIn = false;
+  localStorage.removeItem(AUTH_KEY);
+  showToast("Logged out");
+  showView("welcome");
 }
 
-function bindControls() {
-  const searchInput = document.getElementById("search-input");
-  const clearBtn = document.getElementById("clear-search-btn");
-  let debounceTimer;
+// =========================================================
+// WELCOME KPIS & PRICE CHECK
+// =========================================================
+function updateWelcomeKPIs() {
+  const total = STATE.projects.length;
+  let normalCount = 0;
+  let flaggedCount = 0;
+  let totalDeclared = 0;
 
-  searchInput.addEventListener("input", (e) => {
-    clearBtn.classList.toggle("hidden", !e.target.value);
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      STATE.searchQuery = e.target.value.trim();
-      applyFilters(false);
-    }, 180);
+  STATE.projects.forEach((p) => {
+    const evalRes = evaluateProject(p);
+    totalDeclared += p.declared;
+    if (evalRes.isNormal) normalCount++;
+    else flaggedCount++;
   });
 
-  const check = evaluateProject({ landAreaSqm: area, marketRatePerSqm: rate, declaredPrice: declared });
-  box.className = `live-preview ${check.isFlagged ? 'alert-red' : 'alert-green'}`;
-  box.innerHTML = `
-    <strong>Live Preview: ${check.status}</strong><br>
-    Est. Market Value: ${formatPHP(check.estMarketValue)} |
-    Acceptable Range: ${formatShortPHP(check.minValid)} – ${formatShortPHP(check.maxValid)}
-  `;
+  document.getElementById("kpi-total").textContent = total;
+  document.getElementById("kpi-normal").textContent = normalCount;
+  document.getElementById("kpi-flagged").textContent = flaggedCount;
+  document.getElementById("kpi-value").textContent = formatPHP(totalDeclared);
+}
+
+function runPriceCheck(notify = false) {
+  STATE.isChecked = true;
+  const pill = document.getElementById("check-status-pill");
+  if (pill) {
+    pill.textContent = "Checked (0.5× – 2.0×)";
+    pill.classList.add("checked");
+  }
+
+  updateWelcomeKPIs();
+  renderExplorer(false);
+  renderAdminTable();
+
+  if (STATE.selectedId) {
+    const current = STATE.projects.find((p) => p.id === STATE.selectedId);
+    if (current) openDrawer(current);
+  }
+
+  if (notify) {
+    const flagged = STATE.projects.filter((p) => !evaluateProject(p).isNormal).length;
+    showToast(`Price check complete: ${flagged} potential malicious project(s) flagged.`);
+  }
+}
+
+// =========================================================
+// MAP EXPLORER & DRAWER
+// =========================================================
+function initMap() {
+  if (STATE.map) return;
+
+  STATE.map = L.map("map", {
+    center: [14.605, 121.085],
+    zoom: 12,
+  });
+
+  // 100% Free OpenStreetMap tiles (no API key required)
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(STATE.map);
+
+  STATE.markersLayer = L.layerGroup().addTo(STATE.map);
+}
+
+function setCityFilter(city) {
+  STATE.cityFilter = city;
+  document.querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.city === city);
+  });
+  renderExplorer(true);
+}
+
+function setStatusFilter(status) {
+  STATE.statusFilter = status;
+  if (status !== "All" && !STATE.isChecked) {
+    STATE.isChecked = true;
+    const pill = document.getElementById("check-status-pill");
+    if (pill) pill.textContent = "Checked (0.5× – 2.0×)";
+  }
+  document.querySelectorAll(".status-pills .pill").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.status === status);
+  });
+  renderExplorer(false);
+}
+
+function getFilteredProjects() {
+  const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+
+  return STATE.projects.filter((p) => {
+    if (STATE.cityFilter !== "All" && p.city !== STATE.cityFilter) return false;
+
+    const evalRes = evaluateProject(p);
+    if (STATE.statusFilter !== "All" && evalRes.status !== STATE.statusFilter) return false;
+
+    if (query) {
+      const hay = `${p.id} ${p.title} ${p.city} ${p.barangay}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+}
+
+function renderExplorer(fitBounds = false) {
+  const listEl = document.getElementById("project-list");
+  const countEl = document.getElementById("sidebar-count");
+  if (!listEl || !countEl) return;
+
+  const filtered = getFilteredProjects();
+  countEl.textContent = `SHOWING ${filtered.length} LAND PROJECT${filtered.length === 1 ? "" : "S"}`;
+
+  listEl.innerHTML = "";
+  if (STATE.markersLayer) STATE.markersLayer.clearLayers();
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div style="padding:16px;color:#64748b;font-size:13px;">No matching land projects found.</div>`;
+    return;
+  }
+
+  const bounds = [];
+
+  filtered.forEach((p) => {
+    const evalRes = evaluateProject(p);
+    const badgeClass = !STATE.isChecked
+      ? "tag-neutral"
+      : evalRes.isNormal
+      ? "tag-green"
+      : "tag-red";
+
+    const card = document.createElement("div");
+    card.className = `project-card ${STATE.selectedId === p.id ? "active" : ""}`;
+    card.innerHTML = `
+      <div class="card-top">
+        <span class="mono" style="font-size:11px;opacity:0.7;">${escapeHtml(p.id)}</span>
+        <span class="tag ${badgeClass}">${escapeHtml(evalRes.status)}</span>
+      </div>
+      <h3 style="font-size:14px;margin:4px 0;">${escapeHtml(p.title)}</h3>
+      <div style="font-size:12px;opacity:0.8;">${escapeHtml(p.barangay)}, ${escapeHtml(p.city)}</div>
+      <div class="mono" style="font-size:13px;font-weight:600;margin-top:6px;">${formatPHP(p.declared)}</div>
+    `;
+    card.addEventListener("click", () => openDrawer(p));
+    listEl.appendChild(card);
+
+    if (STATE.map && STATE.markersLayer) {
+      const color = !STATE.isChecked ? "#64748b" : evalRes.isNormal ? "#16a34a" : "#dc2626";
+      const marker = L.circleMarker([p.lat, p.lng], {
+        radius: STATE.selectedId === p.id ? 11 : 8,
+        fillColor: color,
+        color: "#ffffff",
+        weight: 2.5,
+        opacity: 1,
+        fillOpacity: 0.92,
+      }).addTo(STATE.markersLayer);
+
+      marker.bindTooltip(`${p.title} (${formatPHP(p.declared)})`, { direction: "top" });
+      marker.on("click", () => openDrawer(p));
+      bounds.push([p.lat, p.lng]);
+    }
+  });
+
+  if (fitBounds && STATE.map && bounds.length) {
+    STATE.map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+  }
+}
+
+function openDrawer(project) {
+  STATE.selectedId = project.id;
+  const evalRes = evaluateProject(project);
+
+  document.getElementById("drawer-city").textContent = project.city;
+  document.getElementById("drawer-title").textContent = project.title;
+
+  const alertEl = document.getElementById("drawer-alert");
+  if (!STATE.isChecked) {
+    alertEl.className = "alert-box";
+    alertEl.innerHTML = `<strong>Pending Check:</strong> Click <em>Run Price Check</em> to compare against local benchmarks.`;
+  } else if (evalRes.isNormal) {
+    alertEl.className = "alert-box alert-green";
+    alertEl.innerHTML = `<strong>Within Market Range:</strong> Declared price is ${evalRes.ratio.toFixed(2)}× of estimated market value (inside 0.5× – 2.0×).`;
+  } else {
+    alertEl.className = "alert-box alert-red";
+    alertEl.innerHTML = `<strong>Potential Malicious Project:</strong> Declared price is ${evalRes.ratio.toFixed(2)}× of estimated market value (outside 0.5× – 2.0× range).`;
+  }
+
+  document.getElementById("drawer-variance").textContent = `${evalRes.ratio.toFixed(2)}× benchmark`;
+  document.getElementById("drawer-range-text").textContent = `${formatPHP(evalRes.minAcceptable)} – ${formatPHP(evalRes.maxAcceptable)}`;
+  document.getElementById("drawer-declared-text").textContent = formatPHP(project.declared);
+
+  const maxScale = Math.max(evalRes.maxAcceptable, project.declared, 1);
+  document.getElementById("bar-market").style.width = `${Math.min(100, (evalRes.maxAcceptable / maxScale) * 100)}%`;
+
+  const barDeclared = document.getElementById("bar-declared");
+  barDeclared.style.width = `${Math.min(100, (project.declared / maxScale) * 100)}%`;
+  barDeclared.className = `bar-fill ${evalRes.isNormal ? "bar-green" : "bar-red"}`;
+
+  document.getElementById("detail-barangay").textContent = project.barangay;
+  document.getElementById("detail-area").textContent = `${numFormatter.format(project.area)} sq m`;
+  document.getElementById("detail-market-rate").textContent = `${formatPHP(project.marketRate)} / sq m`;
+  document.getElementById("detail-market-val").textContent = formatPHP(evalRes.marketValue);
+  document.getElementById("detail-range").textContent = `${formatPHP(evalRes.minAcceptable)} – ${formatPHP(evalRes.maxAcceptable)}`;
+  document.getElementById("detail-declared").textContent = formatPHP(project.declared);
+  document.getElementById("detail-derived-rate").textContent = `${formatPHP(evalRes.derivedRate)} / sq m`;
+  document.getElementById("detail-coords").textContent = `${project.lat.toFixed(5)}, ${project.lng.toFixed(5)}`;
+
+  const sourcesEl = document.getElementById("detail-sources");
+  if (project.sources.length) {
+    sourcesEl.innerHTML = project.sources
+      .map((url) => `<li><a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(url)}</a></li>`)
+      .join("");
+  } else {
+    sourcesEl.innerHTML = `<li>Public Procurement / Land Registry Record (${escapeHtml(project.id)})</li>`;
+  }
+
+  document.getElementById("inspection-drawer").classList.remove("hidden");
+
+  if (STATE.map) {
+    STATE.map.flyTo([project.lat, project.lng], Math.max(STATE.map.getZoom(), 14), { duration: 0.6 });
+  }
+  renderExplorer(false);
+}
+
+function closeDrawer() {
+  STATE.selectedId = null;
+  document.getElementById("inspection-drawer").classList.add("hidden");
+  renderExplorer(false);
+}
+
+// =========================================================
+// ADMIN JSON REPOSITORY & MODAL
+// =========================================================
+function renderAdminTable() {
+  const tbody = document.getElementById("admin-table-body");
+  if (!tbody) return;
+
+  tbody.innerHTML = STATE.projects
+    .map((p) => {
+      const evalRes = evaluateProject(p);
+      const flagClass = evalRes.isNormal ? "tag-green" : "tag-red";
+      const flagLabel = evalRes.isNormal ? "Within Market Range" : "Potential Malicious";
+
+      return `
+        <tr>
+          <td class="mono">${escapeHtml(p.id)}</td>
+          <td><strong>${escapeHtml(p.title)}</strong><br><small style="color:#64748b;">${escapeHtml(p.barangay)}</small></td>
+          <td>${escapeHtml(p.city)}</td>
+          <td class="num mono">${numFormatter.format(p.area)}</td>
+          <td class="num mono">${formatPHP(evalRes.marketValue)}</td>
+          <td class="num mono">${formatPHP(p.declared)}</td>
+          <td><span class="tag ${flagClass}">${flagLabel} (${evalRes.ratio.toFixed(2)}×)</span></td>
+          <td>
+            <button class="btn btn-outline" style="padding:4px 8px;font-size:12px;" onclick="openProjectModal('${escapeHtml(p.id)}')">Edit</button>
+            <button class="btn btn-outline" style="padding:4px 8px;font-size:12px;color:#dc2626;" onclick="deleteProject('${escapeHtml(p.id)}')">Delete</button>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+function openProjectModal(id = null) {
+  const modal = document.getElementById("project-modal");
+  const titleEl = document.getElementById("modal-title");
+  document.getElementById("project-form").reset();
+
+  if (id) {
+    const p = STATE.projects.find((item) => item.id === id);
+    if (!p) return;
+    titleEl.textContent = "Edit Land Project";
+    document.getElementById("form-id").value = p.id;
+    document.getElementById("form-title").value = p.title;
+    document.getElementById("form-city").value = p.city;
+    document.getElementById("form-barangay").value = p.barangay;
+    document.getElementById("form-lat").value = p.lat;
+    document.getElementById("form-lng").value = p.lng;
+    document.getElementById("form-area").value = p.area;
+    document.getElementById("form-market-rate").value = p.marketRate;
+    document.getElementById("form-declared").value = p.declared;
+    document.getElementById("form-source").value = p.sources[0] || "";
+    updateLiveFlagPreview();
+  } else {
+    titleEl.textContent = "Add Land Project";
+    document.getElementById("form-id").value = "";
+    document.getElementById("live-flag-preview").textContent =
+      "Enter area, market rate, and declared price to preview the automated flag.";
+  }
+
+  modal.classList.remove("hidden");
+}
+
+function closeProjectModal() {
+  document.getElementById("project-modal").classList.add("hidden");
+}
+
+function updateLiveFlagPreview() {
+  const area = Number(document.getElementById("form-area").value);
+  const rate = Number(document.getElementById("form-market-rate").value);
+  const declared = Number(document.getElementById("form-declared").value);
+  const preview = document.getElementById("live-flag-preview");
+
+  if (area > 0 && rate > 0 && declared > 0) {
+    const marketVal = area * rate;
+    const ratio = declared / marketVal;
+    const ok = declared >= marketVal * 0.5 && declared <= marketVal * 2.0;
+    preview.innerHTML = `Market Value: <strong>${formatPHP(marketVal)}</strong> (${ratio.toFixed(2)}×) &rarr; <strong>${
+      ok ? "Within Market Range" : "Potential Malicious Project"
+    }</strong>`;
+  }
 }
 
 function saveProjectForm(event) {
   event.preventDefault();
-  const editId = document.getElementById('form-id').value;
-  const city = document.getElementById('form-city').value;
-  const sourceVal = document.getElementById('form-source').value.trim();
+  const existingId = document.getElementById("form-id").value;
+  const sourceVal = document.getElementById("form-source").value.trim();
 
   const record = {
-    id: editId || `${city.startsWith('Pasig') ? 'PSG' : 'QC'}-${String(projects.length + 1).padStart(3, '0')}`,
-    title: document.getElementById('form-title').value.trim(),
-    city,
-    barangay: document.getElementById('form-barangay').value.trim(),
-    lat: Number(document.getElementById('form-lat').value),
-    lng: Number(document.getElementById('form-lng').value),
-    landAreaSqm: Number(document.getElementById('form-area').value),
-    marketRatePerSqm: Number(document.getElementById('form-market-rate').value),
-    declaredPrice: Number(document.getElementById('form-declared').value),
-    sources: sourceVal ? [sourceVal] : []
+    id: existingId || `LNT-${String(STATE.projects.length + 1).padStart(3, "0")}`,
+    title: document.getElementById("form-title").value.trim(),
+    city: document.getElementById("form-city").value,
+    barangay: document.getElementById("form-barangay").value.trim(),
+    lat: Number(document.getElementById("form-lat").value),
+    lng: Number(document.getElementById("form-lng").value),
+    area: Number(document.getElementById("form-area").value),
+    marketRate: Number(document.getElementById("form-market-rate").value),
+    declared: Number(document.getElementById("form-declared").value),
+    sources: sourceVal ? [sourceVal] : [],
   };
 
-  const evaluated = evaluateProject(record);
-  if (editId) {
-    projects = projects.map(p => (p.id === editId ? evaluated : p));
-    showToast(`Updated ${editId}.`);
+  if (existingId) {
+    const idx = STATE.projects.findIndex((p) => p.id === existingId);
+    if (idx !== -1) STATE.projects[idx] = record;
+    showToast("Record updated");
   } else {
-    projects.push(evaluated);
-    showToast(`Added ${evaluated.id}.`);
+    STATE.projects.push(record);
+    showToast("New land project added");
   }
-  clearBtn.addEventListener("click", () => {
-    searchInput.value = "";
-    clearBtn.classList.add("hidden");
-    STATE.searchQuery = "";
-    applyFilters(true);
-    searchInput.focus();
-  });
 
-  persistProjects();
+  saveToStorage();
   closeProjectModal();
-  renderAdminTable();
   updateWelcomeKPIs();
+  renderAdminTable();
+  renderExplorer(false);
 }
-  document.getElementById("toggle-panel-btn").addEventListener("click", () => {
-    document.getElementById("explorer-panel").classList.toggle("collapsed");
-  });
 
 function deleteProject(id) {
-  if (!confirm(`Delete project ${id}?`)) return;
-  projects = projects.filter(p => p.id !== id);
-  persistProjects();
-  renderAdminTable();
+  STATE.projects = STATE.projects.filter((p) => p.id !== id);
+  saveToStorage();
   updateWelcomeKPIs();
-  showToast(`Deleted ${id}.`);
+  renderAdminTable();
+  renderExplorer(false);
+  showToast("Record deleted");
 }
-  document.getElementById("close-detail-btn").addEventListener("click", closeDetail);
-  document.getElementById("fit-bounds-btn").addEventListener("click", fitVisibleBounds);
-  document.getElementById("zoom-in-btn").addEventListener("click", () => STATE.map.setZoom(STATE.map.getZoom() + 1));
-  document.getElementById("zoom-out-btn").addEventListener("click", () => STATE.map.setZoom(STATE.map.getZoom() - 1));
 
 function exportJSON() {
-  const clean = projects.map(({
-    id, title, city, barangay, lat, lng, landAreaSqm, declaredPrice, derivedPricePerSqm, marketRatePerSqm, sources
-  }) => ({
-    id, title, city, barangay, lat, lng, landAreaSqm, declaredPrice, derivedPricePerSqm, marketRatePerSqm, sources
-  }));
-
-  const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(STATE.projects, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+  const a = document.createElement("a");
   a.href = url;
-  a.download = 'land_projects.json';
+  a.download = "land_projects.json";
   a.click();
   URL.revokeObjectURL(url);
+  showToast("Exported land_projects.json");
 }
-  document.querySelectorAll(".seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      STATE.map.setMapTypeId(btn.dataset.mapType);
-    });
-  });
 
 function importJSON(event) {
-  const file = event.target.files[0];
+  const file = event.target.files?.[0];
   if (!file) return;
+
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = (e) => {
     try {
-      const parsed = JSON.parse(reader.result);
-      if (!Array.isArray(parsed)) throw new Error('JSON must be an array.');
-      projects = parsed.map(evaluateProject);
-      persistProjects();
-      renderAdminTable();
+      const parsed = JSON.parse(e.target.result);
+      const list = Array.isArray(parsed) ? parsed : parsed.projects || parsed.data || [];
+      if (!list.length) throw new Error("No records found");
+      STATE.projects = list.map(normalizeProject);
+      saveToStorage();
       updateWelcomeKPIs();
-      showToast(`Imported ${projects.length} land projects.`);
-    } catch (err) {
-      showToast('Invalid JSON file format.');
-  // Keyboard shortcuts: "/" to search, "Escape" to close detail sheet
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInput) {
-      e.preventDefault();
-      searchInput.focus();
-    } else if (e.key === "Escape") {
-      closeDetail();
-}
+      renderAdminTable();
+      renderExplorer(true);
+      showToast(`Imported ${STATE.projects.length} record(s)`);
+    } catch {
+      showToast("Invalid JSON file");
+    }
   };
   reader.readAsText(file);
-  event.target.value = '';
+  event.target.value = "";
 }
 
-function resetToBaseData() {
+async function resetToBaseData() {
   localStorage.removeItem(STORAGE_KEY);
-  projects = baseProjects.map(evaluateProject);
-  renderAdminTable();
+  await loadBaseData();
   updateWelcomeKPIs();
-  showToast('Reset to original data/land_projects.json.');
+  renderAdminTable();
+  renderExplorer(true);
+  showToast("Reset to base data/land_projects.json");
 }
 
-/* =========================================================
-   UTILITY: TOAST
-========================================================= */
-let toastTimer = null;
-function showToast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.remove('hidden');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
-  });
+// =========================================================
+// INITIALIZATION
+// =========================================================
+async function loadBaseData() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length) {
+        STATE.projects = parsed.map(normalizeProject);
+        return;
+      }
+    } catch {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }
+
+  try {
+    const res = await fetch("./data/land_projects.json");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const raw = await res.json();
+    const list = Array.isArray(raw) ? raw : raw.projects || raw.data || [];
+    STATE.projects = list.map(normalizeProject);
+  } catch (err) {
+    console.error("Could not load data/land_projects.json:", err);
+    STATE.projects = [];
+    showToast("Could not load data/land_projects.json");
+  }
 }
 
-document.addEventListener('DOMContentLoaded', initApp);
-window.initApp = initApp;
+async function init() {
+  await loadBaseData();
+  updateAuthButtons();
+  updateWelcomeKPIs();
+}
+
+init();
