@@ -57,7 +57,14 @@ body {
   flex-shrink: 0;
 }
 
-.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+}
 .brand-logo { font-weight: 700; font-size: 18px; letter-spacing: 0.08em; color: #FFFFFF; }
 .brand-sub { font-size: 12px; color: #CBD5E1; font-weight: 500; }
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
@@ -89,6 +96,7 @@ body {
   color: #FFFFFF;
   border-color: rgba(255, 255, 255, 0.34);
   backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 .btn-hero-glass:hover {
   background: rgba(255, 255, 255, 0.24);
@@ -140,23 +148,21 @@ body {
 }
 
 /* 1. Welcome Navigation */
-#view-welcome .welcome-nav {
+.welcome-nav {
   height: 64px;
   padding: 0;
   background: var(--brand-navy);
   flex-shrink: 0;
 }
 
-#view-welcome .nav-inner {
+.nav-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
 
-#view-welcome .brand {
-  display: flex;
-  align-items: center;
+.welcome-nav .brand {
   gap: 12px;
 }
 
@@ -295,14 +301,17 @@ body {
   font-weight: 500;
 }
 
-/* Right Elevated Live Dataset Summary Card */
+/* Right Frosted Glass Live Dataset Summary Card */
 .hero-summary-card {
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(15, 41, 66, 0.45);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.30);
   border-radius: 16px;
   padding: 22px;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 20px 45px rgba(15, 23, 42, 0.38);
 }
 
 .summary-card-head {
@@ -317,15 +326,15 @@ body {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #64748B;
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .summary-card-pill {
   font-size: 11px;
   font-weight: 600;
-  color: #1E40AF;
-  background: #EFF6FF;
-  border: 1px solid #DBEAFE;
+  color: #DBEAFE;
+  background: rgba(37, 99, 235, 0.35);
+  border: 1px solid rgba(147, 197, 253, 0.45);
   padding: 3px 10px;
   border-radius: 9999px;
 }
@@ -340,57 +349,57 @@ body {
 .summary-kpi {
   border-radius: 10px;
   padding: 16px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(255, 255, 255, 0.20);
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
 .summary-kpi.kpi-neutral {
-  background: var(--bg-surface);
-  border-color: var(--border-subtle);
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.20);
 }
 
 .summary-kpi.kpi-green {
-  background: var(--green-bg);
-  border-color: var(--green-border);
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(110, 231, 183, 0.38);
 }
 
 .summary-kpi.kpi-red {
-  background: var(--red-bg);
-  border-color: var(--red-border);
+  background: rgba(239, 68, 68, 0.20);
+  border-color: rgba(252, 165, 165, 0.40);
 }
 
 .summary-kpi-label {
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: #64748B;
+  color: rgba(226, 232, 240, 0.85);
 }
 
-.summary-kpi.kpi-green .summary-kpi-label { color: var(--green-text); }
-.summary-kpi.kpi-red .summary-kpi-label { color: var(--red-text); }
+.summary-kpi.kpi-green .summary-kpi-label { color: #A7F3D0; }
+.summary-kpi.kpi-red .summary-kpi-label { color: #FECACA; }
 
 .summary-kpi-value {
   font-size: clamp(22px, 2.1vw, 28px);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
-  color: var(--brand-navy);
+  color: #FFFFFF;
   margin: 2px 0;
   word-break: break-word;
 }
 
-.summary-kpi.kpi-green .summary-kpi-value { color: #059669; }
-.summary-kpi.kpi-red .summary-kpi-value { color: var(--red-solid); }
+.summary-kpi.kpi-green .summary-kpi-value { color: #6EE7B7; }
+.summary-kpi.kpi-red .summary-kpi-value { color: #FCA5A5; }
 
 .summary-kpi-sub {
   font-size: 11.5px;
-  color: #64748B;
+  color: rgba(226, 232, 240, 0.78);
 }
 
-.summary-kpi.kpi-green .summary-kpi-sub { color: #047857; }
-.summary-kpi.kpi-red .summary-kpi-sub { color: #B91C1C; }
+.summary-kpi.kpi-green .summary-kpi-sub { color: #A7F3D0; }
+.summary-kpi.kpi-red .summary-kpi-sub { color: #FECACA; }
 
 .summary-card-foot {
   display: flex;
@@ -398,7 +407,7 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding-top: 12px;
-  border-top: 1px solid #F1F5F9;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
   font-size: 11.5px;
 }
 
@@ -406,15 +415,15 @@ body {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.07em;
-  color: var(--brand-navy);
-  background: #F1F5F9;
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.16);
   padding: 3px 8px;
   border-radius: 6px;
   white-space: nowrap;
 }
 
 .foot-rule-text {
-  color: #64748B;
+  color: rgba(226, 232, 240, 0.85);
   text-align: right;
 }
 
@@ -526,6 +535,206 @@ body {
 }
 
 /* =========================================================
+   SCREEN 1B: ABOUT US & MEET THE TEAM
+========================================================= */
+#view-about.active {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
+  background: #0F2942;
+}
+
+.about-main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.about-hero-band {
+  padding: clamp(32px, 5vh, 52px) 0;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.25), transparent 50%),
+    #0F2942;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.about-intro-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(28px, 4vw, 56px);
+  align-items: center;
+}
+
+.about-block h1 {
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  margin-bottom: 14px;
+}
+
+.about-text {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #CBD5E1;
+}
+
+.about-text strong {
+  color: #FFFFFF;
+}
+
+.about-team-card {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.28);
+}
+
+.about-team-card h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin: 6px 0 10px;
+}
+
+.about-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.about-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: #DBEAFE;
+  background: rgba(37, 99, 235, 0.32);
+  border: 1px solid rgba(147, 197, 253, 0.4);
+  padding: 4px 10px;
+  border-radius: 9999px;
+}
+
+.team-showcase-band {
+  padding: clamp(36px, 5vh, 56px) 0;
+  background:
+    radial-gradient(circle at 50% 10%, rgba(37, 99, 235, 0.22), transparent 60%),
+    #0B1F33;
+}
+
+.team-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.team-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #93C5FD;
+  margin-bottom: 6px;
+}
+
+.team-header h2 {
+  font-size: clamp(26px, 2.8vw, 36px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #FFFFFF;
+}
+
+/* Tier 1: 1 Centered Project Manager Card */
+.team-tier-leads {
+  display: grid;
+  grid-template-columns: minmax(0, 240px);
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+/* Tier 2: 6 Members in a Balanced 3x2 Grid */
+.team-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 230px));
+  justify-content: center;
+  gap: 20px;
+}
+
+.member-card {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #1E3A5F 0%, #0F2942 100%);
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 10px 26px rgba(2, 6, 23, 0.45);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.member-card:hover {
+  transform: translateY(-4px);
+  border-color: #60A5FA;
+  box-shadow: 0 14px 32px rgba(37, 99, 235, 0.35);
+}
+
+.member-card img {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.member-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.member-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 3;
+  padding: 36px 14px 14px;
+  text-align: center;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 31, 51, 0) 0%,
+    rgba(11, 31, 51, 0.85) 55%,
+    rgba(11, 31, 51, 0.98) 100%
+  );
+}
+
+.member-overlay h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #FFFFFF;
+  margin-bottom: 3px;
+}
+
+.member-overlay span {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #93C5FD;
+}
+
+/* =========================================================
    SCREEN 2: FILTER BAR & MAP EXPLORER
 ========================================================= */
 .filter-bar {
@@ -564,7 +773,6 @@ body {
 .pill-green.active { background: var(--green-text); border-color: var(--green-text); }
 .pill-red.active { background: var(--red-solid); border-color: var(--red-solid); }
 
-/* Explorer Split Workspace */
 .explorer-body { display: flex; flex: 1; min-height: 0; position: relative; }
 
 .sidebar {
@@ -790,7 +998,8 @@ body {
    RESPONSIVE BREAKPOINTS
 ========================================================= */
 @media (max-width: 980px) {
-  .welcome-hero-grid {
+  .welcome-hero-grid,
+  .about-intro-grid {
     grid-template-columns: 1fr;
     gap: 28px;
   }
@@ -802,6 +1011,10 @@ body {
   .how-grid {
     grid-template-columns: 1fr;
     gap: 18px;
+  }
+
+  .team-tier-grid {
+    grid-template-columns: repeat(2, minmax(0, 220px));
   }
 
   .footer-inner {
@@ -827,79 +1040,13 @@ body {
   .foot-rule-text {
     text-align: left;
   }
-}
 
-/* =========================================================
-   GLASSMORPHISM OVERRIDE FOR LIVE DATASET SUMMARY CARD
-========================================================= */
-.welcome-hero-band .hero-summary-card {
-  background: rgba(15, 41, 66, 0.45);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.30);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 20px 45px rgba(15, 23, 42, 0.38);
-}
+  .team-tier-leads {
+    grid-template-columns: minmax(0, 220px);
+  }
 
-.summary-card-title {
-  color: rgba(255, 255, 255, 0.80);
-}
-
-.summary-card-pill {
-  color: #DBEAFE;
-  background: rgba(37, 99, 235, 0.35);
-  border-color: rgba(147, 197, 253, 0.45);
-}
-
-/* Translucent Glass Inner KPI Tiles */
-.summary-kpi.kpi-neutral {
-  background: rgba(255, 255, 255, 0.10);
-  border-color: rgba(255, 255, 255, 0.20);
-}
-
-.summary-kpi.kpi-green {
-  background: rgba(16, 185, 129, 0.18);
-  border-color: rgba(110, 231, 183, 0.38);
-}
-
-.summary-kpi.kpi-red {
-  background: rgba(239, 68, 68, 0.20);
-  border-color: rgba(252, 165, 165, 0.40);
-}
-
-/* Luminous Text for High Contrast Over Glass */
-.summary-kpi-label {
-  color: rgba(226, 232, 240, 0.85);
-}
-
-.summary-kpi.kpi-green .summary-kpi-label { color: #A7F3D0; }
-.summary-kpi.kpi-red .summary-kpi-label { color: #FECACA; }
-
-.summary-kpi-value {
-  color: #FFFFFF;
-}
-
-.summary-kpi.kpi-green .summary-kpi-value { color: #6EE7B7; }
-.summary-kpi.kpi-red .summary-kpi-value { color: #FCA5A5; }
-
-.summary-kpi-sub {
-  color: rgba(226, 232, 240, 0.75);
-}
-
-.summary-kpi.kpi-green .summary-kpi-sub { color: #A7F3D0; }
-.summary-kpi.kpi-red .summary-kpi-sub { color: #FECACA; }
-
-/* Glass Card Footer Divider */
-.summary-card-foot {
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.foot-rule-label {
-  color: #FFFFFF;
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.foot-rule-text {
-  color: rgba(226, 232, 240, 0.85);
+  .team-tier-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
 }
