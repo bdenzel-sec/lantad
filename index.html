@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Land Projects Explorer</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Full-Bleed Map Canvas -->
+  <div id="map" role="application" aria-label="Interactive land projects map"></div>
+
+  <!-- Floating Left Explorer Panel -->
+  <aside class="panel glass" id="explorer-panel" aria-label="Project explorer">
+    <div class="panel-header">
+      <div class="brand-row">
+        <div>
+          <h1 class="app-title">Land Explorer</h1>
+          <p class="app-subtitle" id="result-count">Loading projects…</p>
+        </div>
+        <button class="icon-btn" id="toggle-panel-btn" aria-label="Collapse list" title="Collapse list">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 15l-6-6-6 6" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Omnibar Search -->
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          id="search-input"
+          placeholder="Search projects, locations… (/)"
+          autocomplete="off"
+          aria-label="Search land projects"
+        />
+        <button class="clear-btn hidden" id="clear-search-btn" aria-label="Clear search">&times;</button>
+      </div>
+
+      <!-- Category / Status Pills -->
+      <div class="filter-row" id="filter-pills" role="tablist" aria-label="Filter projects">
+        <button class="pill active" data-filter="all" role="tab" aria-selected="true">All</button>
+        <button class="pill" data-filter="saved" role="tab" aria-selected="false">Saved</button>
+      </div>
+    </div>
+
+    <!-- Scrollable Project List -->
+    <div class="project-list" id="project-list">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+  </aside>
+
+  <!-- Floating Detail Inspector Sheet -->
+  <section class="detail-sheet glass hidden" id="detail-sheet" aria-live="polite">
+    <button class="sheet-close icon-btn" id="close-detail-btn" aria-label="Close details">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <path d="M18 6L6 18M6 6l12 12" />
+      </svg>
+    </button>
+    <div id="detail-content"></div>
+  </section>
+
+  <!-- Floating Top-Right Map Type Switcher -->
+  <div class="map-switcher glass" role="group" aria-label="Map style">
+    <button class="seg-btn active" data-map-type="roadmap">Map</button>
+    <button class="seg-btn" data-map-type="hybrid">Satellite</button>
+    <button class="seg-btn" data-map-type="terrain">Terrain</button>
+  </div>
+
+  <!-- Floating Bottom-Right Spatial Controls -->
+  <div class="map-controls">
+    <button class="ctrl-btn glass" id="fit-bounds-btn" title="Show all visible projects" aria-label="Fit all projects">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+      </svg>
+    </button>
+    <div class="zoom-stack glass">
+      <button class="ctrl-btn" id="zoom-in-btn" title="Zoom in" aria-label="Zoom in">+</button>
+      <div class="hairline"></div>
+      <button class="ctrl-btn" id="zoom-out-btn" title="Zoom out" aria-label="Zoom out">&minus;</button>
+    </div>
+  </div>
+
+  <!-- Subtle Toast Notification -->
+  <div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/app.js" defer></script>
+  <!-- Replace YOUR_API_KEY with your restricted Google Maps JS API key -->
+  <script
+    src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&loading=async&callback=initApp"
+    async
+  ></script>
+</body>
+</html>
