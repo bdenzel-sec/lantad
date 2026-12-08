@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lantad — Land Purchase Price Checker</title>
 
+  <!-- Favicon: Framed L Parcel Mark -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563EB'/%3E%3Cpath d='M18 18 V46 H46' fill='none' stroke='%23FFFFFF' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='36,16 48,28 36,40 24,28' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='28' r='3.5' fill='%2310B981'/%3E%3C/svg%3E" />
+
   <!-- Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,12 +29,19 @@
     <!-- Navigation -->
     <header class="topbar welcome-nav">
       <div class="welcome-shell nav-inner">
-        <div class="brand">
+        <div class="brand clickable" onclick="showView('welcome')">
+          <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+            <rect width="64" height="64" rx="15" fill="#2563EB" />
+            <path d="M18 18 V46 H46" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+            <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" />
+            <circle cx="36" cy="28" r="3.5" fill="#10B981" />
+          </svg>
           <span class="brand-logo">LANTAD</span>
           <span class="brand-divider" aria-hidden="true"></span>
           <span class="brand-sub">Land Purchase Price Checker</span>
         </div>
         <div class="topbar-actions">
+          <button class="btn btn-ghost" onclick="showView('about')">About Us</button>
           <button class="btn btn-ghost" onclick="showView('login')">Staff Login</button>
         </div>
       </div>
@@ -90,7 +100,7 @@
           </div>
         </div>
 
-        <!-- Right Column: Elevated Live Dataset Summary Card -->
+        <!-- Right Column: Frosted Glass Live Dataset Summary Card -->
         <div class="hero-summary-card">
           <div class="summary-card-head">
             <span class="summary-card-title">LIVE DATASET SUMMARY</span>
@@ -175,11 +185,169 @@
   </section>
 
   <!-- =========================================================
+       SCREEN 1B: ABOUT US & MEET THE TEAM
+  ========================================================== -->
+  <section id="view-about" class="view">
+    <!-- Navigation -->
+    <header class="topbar welcome-nav">
+      <div class="welcome-shell nav-inner">
+        <div class="brand clickable" onclick="showView('welcome')">
+          <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+            <rect width="64" height="64" rx="15" fill="#2563EB" />
+            <path d="M18 18 V46 H46" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+            <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" />
+            <circle cx="36" cy="28" r="3.5" fill="#10B981" />
+          </svg>
+          <span class="brand-logo">LANTAD</span>
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-sub">Land Purchase Price Checker</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" onclick="showView('welcome')">Home</button>
+          <button class="btn btn-accent" onclick="openExplorerWithCity('All')">Explore Map</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="about-main">
+      <!-- Top Band: About the Project & About the Team -->
+      <section class="about-hero-band">
+        <div class="welcome-shell about-intro-grid">
+          <div class="about-block">
+            <span class="hero-eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              ABOUT THE PROJECT
+            </span>
+            <h1>Making Public Land Acquisitions Transparent</h1>
+            <p class="about-text">
+              <strong>Lantad</strong> (Filipino for <em>&ldquo;exposed&rdquo;</em> or <em>&ldquo;in plain sight&rdquo;</em>)
+              is a civic-tech prototype built to help citizens, journalists, and auditors examine declared public
+              land-purchase prices across Quezon City and Pasig City. By benchmarking contract prices per square
+              meter against local zonal and market values (0.5&times;&ndash;2.0&times; range), Lantad highlights
+              unusual outliers for closer public review.
+            </p>
+          </div>
+
+          <div class="about-team-card">
+            <span class="summary-card-title">ABOUT THE TEAM</span>
+            <h2>Built by Student Innovators &amp; Civic Builders</h2>
+            <p class="about-text">
+              We are a student team of developers, data researchers, and UI/UX designers passionate about
+              open government data and accessible public accountability tools. Combining geospatial mapping with
+              automated price anomaly checks, we designed Lantad to turn raw procurement records into clear visual evidence.
+            </p>
+            <div class="about-tags">
+              <span class="about-pill">Civic Tech</span>
+              <span class="about-pill">Open Data</span>
+              <span class="about-pill">QC &amp; Pasig Prototype</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Band: Tiered Meet the Team Grid -->
+      <section class="team-showcase-band" aria-label="Meet the Team">
+        <div class="welcome-shell">
+          <div class="team-header">
+            <span class="team-eyebrow">THE PEOPLE BEHIND LANTAD</span>
+            <h2>MEET THE TEAM</h2>
+          </div>
+
+          <!-- Tier 1: Project Manager | UI/UX (1 Centered Lead Card) -->
+          <div class="team-tier-leads">
+            <article class="member-card">
+              <img src="./team-denzel.jpg" alt="Denzel Ace Bernal Balbin" onerror="this.style.display='none'" />
+              <div class="member-fallback" aria-hidden="true">DB</div>
+              <div class="member-overlay">
+                <h3>Denzel Ace Bernal Balbin</h3>
+                <span>Project Manager | UI/UX</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Tier 2: Project Members (3x2 Balanced Grid) -->
+          <div class="team-tier-grid">
+            <article class="member-card">
+              <img src="./team-jomari.jpg" alt="Jomari Jamir Pontarom Academia" onerror="this.style.display='none'" />
+              <div class="member-fallback" aria-hidden="true">JA</div>
+              <div class="member-overlay">
+                <h3>Jomari Jamir Pontarom Academia</h3>
+                <span>Member</span>
+              </div>
+            </article>
+
+            <article class="member-card">
+              <img src="./team-tristan.jpg" alt="Tristan Floralde Aragon" onerror="this.style.display='none'" />
+              <div class="member-fallback" aria-hidden="true">TA</div>
+              <div class="member-overlay">
+                <h3>Tristan Floralde Aragon</h3>
+                <span>Member</span>
+              </div>
+            </article>
+
+            <article class="member-card">
+              <img src="./team-dimart.jpg" alt="Dimart Bernido Cebuano" onerror="this.style.display='none'" />
+              <div class="member-fallback" aria-hidden="true">DC</div>
+              <div class="member-overlay">
+                <h3>Dimart Bernido Cebuano</h3>
+                <span>Member</span>
+              </div>
+            </article>
+
+            <article class="member-card">
+              <img src="./team-zhereline.jpg" alt="Zhereline Louise Luching Manalo" onerror="this.style.display='none'" />
+              <div class="member-fallback" aria-hidden="true">ZM</div>
+              <div class="member-overlay">
+                <h3>Zhereline Louise Luching Manalo</h3>
+                <span>Member</span>
+              </div>
+            </article>
+
+            <article class="member-card">
+              <img src="./team-brayden.jpg" alt="Brayden Rosal Naral" onerror="this.style.display='none'" />
+              <div class="member-fallback" aria-hidden="true">BN</div>
+              <div class="member-overlay">
+                <h3>Brayden Rosal Naral</h3>
+                <span>Data Gatherer</span>
+              </div>
+            </article>
+
+            <article class="member-card">
+              <img src="./team-gian.jpg" alt="Gian Mark Tanzo Parilla" onerror="this.style.display='none'" />
+              <div class="member-fallback" aria-hidden="true">GP</div>
+              <div class="member-overlay">
+                <h3>Gian Mark Tanzo Parilla</h3>
+                <span>Member</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="welcome-footer-band">
+      <div class="welcome-shell footer-inner">
+        <p class="footer-note">
+          <strong>Transparency Note:</strong> Lantad is an academic/civic prototype for reviewing public land-purchase benchmarks.
+        </p>
+        <span class="footer-meta mono">LANTAD PROTOTYPE &bull; QC &amp; PASIG</span>
+      </div>
+    </footer>
+  </section>
+
+  <!-- =========================================================
        SCREEN 2 & 3: MAP EXPLORER + PROJECT INSPECTION DRAWER
   ========================================================== -->
   <section id="view-explorer" class="view">
     <header class="topbar">
       <div class="brand clickable" onclick="showView('welcome')">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="15" fill="#2563EB" />
+          <path d="M18 18 V46 H46" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" />
+          <circle cx="36" cy="28" r="3.5" fill="#10B981" />
+        </svg>
         <span class="brand-logo">LANTAD</span>
         <span class="brand-sub">Land Purchase Price Checker</span>
       </div>
@@ -313,6 +481,12 @@
   <section id="view-login" class="view">
     <header class="topbar">
       <div class="brand clickable" onclick="showView('welcome')">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="15" fill="#2563EB" />
+          <path d="M18 18 V46 H46" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" />
+          <circle cx="36" cy="28" r="3.5" fill="#10B981" />
+        </svg>
         <span class="brand-logo">LANTAD</span>
         <span class="brand-sub">Staff Portal</span>
       </div>
@@ -357,6 +531,12 @@
   <section id="view-admin" class="view">
     <header class="topbar">
       <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="15" fill="#2563EB" />
+          <path d="M18 18 V46 H46" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" />
+          <circle cx="36" cy="28" r="3.5" fill="#10B981" />
+        </svg>
         <span class="brand-logo">LANTAD ADMIN</span>
         <span class="brand-sub">Land Projects (JSON)</span>
       </div>
