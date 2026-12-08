@@ -2,132 +2,287 @@
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <!-- =========================================================
- <!-- =========================================================
-      SCREEN 1: WELCOME
- ========================================================== -->
-<section id="view-welcome" class="view active">
-    <header class="topbar">
+<!-- =========================================================
+       SCREEN 1: WELCOME
+  ========================================================== -->
+  <section id="view-welcome" class="view active">
     <!-- Navigation -->
     <header class="topbar welcome-nav">
-<div class="brand">
-<span class="brand-logo">LANTAD</span>
-<span class="brand-sub">Land Purchase Price Checker</span>
-@@ -33,46 +34,86 @@
-</div>
-</header>
+      <div class="welcome-shell nav-inner">
+        <div class="brand">
+          <span class="brand-logo">LANTAD</span>
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-sub">Land Purchase Price Checker</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" onclick="showView('login')">Staff Login</button>
+        </div>
+      </div>
+    </header>
 
-    <main class="welcome-main">
-      <div class="welcome-hero">
-        <span class="eyebrow">QUEZON CITY &amp; PASIG CITY • PROTOTYPE</span>
-        <h1>Expose Unusual Public Land Prices at a Glance</h1>
-        <p class="welcome-lead">
-          Compare declared public land-purchase prices against local market benchmarks (0.5× – 2.0× range)
-          and flag potential malicious projects directly from declared data.
-        </p>
+    <!-- Welcome Hero -->
+    <main class="welcome-hero-band">
+      <div class="welcome-shell welcome-hero-grid">
+        <!-- Left Column: Headline & Actions -->
+        <div class="hero-copy">
+          <span class="hero-eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            QUEZON CITY &amp; PASIG CITY &bull; PROTOTYPE
+          </span>
 
-        <div class="welcome-cta-group">
-          <button class="btn btn-primary btn-lg" onclick="openExplorerWithCity('All')">Explore Both Cities</button>
-          <button class="btn btn-outline btn-lg" onclick="openExplorerWithCity('Quezon City')">Quezon City</button>
-          <button class="btn btn-outline btn-lg" onclick="openExplorerWithCity('Pasig City')">Pasig City</button>
-    <!-- Welcome Hero (Two-Column Split) -->
-    <main class="welcome-hero-wrap">
-      <div class="welcome-hero-inner">
-        <div class="hero-left">
-          <span class="eyebrow">QUEZON CITY &amp; PASIG CITY &bull; PROTOTYPE</span>
           <h1>Expose Unusual Public Land Prices at a Glance</h1>
-          <p class="welcome-lead">
-            Compare declared public land-purchase prices against local market benchmarks (0.5&times; &ndash; 2.0&times; range)
-            and flag potential malicious projects directly from declared data.
+
+          <p class="hero-lead">
+            Compare declared public land-purchase prices against local market benchmarks
+            (0.5&times; &ndash; 2.0&times; range) and flag potential malicious projects directly from declared data.
           </p>
 
-          <div class="welcome-cta-group">
-            <button class="btn btn-primary btn-lg" onclick="openExplorerWithCity('All')">Explore Both Cities</button>
-            <button class="btn btn-outline btn-lg" onclick="openExplorerWithCity('Quezon City')">Quezon City</button>
-            <button class="btn btn-outline btn-lg" onclick="openExplorerWithCity('Pasig City')">Pasig City</button>
+          <div class="hero-cta-row">
+            <button class="btn btn-primary btn-lg" onclick="openExplorerWithCity('All')">
+              Explore Both Cities
+            </button>
+            <button class="btn btn-outline btn-lg" onclick="openExplorerWithCity('Quezon City')">
+              Quezon City
+            </button>
+            <button class="btn btn-outline btn-lg" onclick="openExplorerWithCity('Pasig City')">
+              Pasig City
+            </button>
           </div>
-</div>
 
-        <div class="kpi-strip">
-          <div class="kpi-card">
-            <span class="kpi-label">TRACKED LAND PROJECTS</span>
-            <strong id="kpi-total" class="kpi-value mono">--</strong>
-        <div class="hero-right">
-          <div class="kpi-grid-2x2">
-            <div class="kpi-card">
-              <span class="kpi-label">TRACKED LAND PROJECTS</span>
-              <strong id="kpi-total" class="kpi-value mono">--</strong>
+          <div class="hero-legend">
+            <span class="hero-legend-item">
+              <span class="dot dot-green"></span>
+              Within Market Range (0.5&times; &ndash; 2.0&times;)
+            </span>
+            <span class="hero-legend-item">
+              <span class="dot dot-red"></span>
+              Potential Malicious Project
+            </span>
+          </div>
+        </div>
+
+        <!-- Right Column: Elevated Live Dataset Summary Card -->
+        <div class="hero-summary-card">
+          <div class="summary-card-head">
+            <span class="summary-card-title">LIVE DATASET SUMMARY</span>
+            <span class="summary-card-pill mono">0.5&times; &ndash; 2.0&times; Benchmark</span>
+          </div>
+
+          <div class="summary-kpi-grid">
+            <div class="summary-kpi kpi-neutral">
+              <span class="summary-kpi-label">TRACKED LAND PROJECTS</span>
+              <strong id="kpi-total" class="summary-kpi-value mono">--</strong>
+              <span class="summary-kpi-sub">Across QC &amp; Pasig</span>
             </div>
-            <div class="kpi-card">
-              <span class="kpi-label">WITHIN MARKET RANGE</span>
-              <strong id="kpi-normal" class="kpi-value mono text-green">--</strong>
+
+            <div class="summary-kpi kpi-green">
+              <span class="summary-kpi-label">WITHIN MARKET RANGE</span>
+              <strong id="kpi-normal" class="summary-kpi-value mono">--</strong>
+              <span class="summary-kpi-sub">0.5&times; &ndash; 2.0&times; benchmark</span>
             </div>
-            <div class="kpi-card">
-              <span class="kpi-label">POTENTIAL MALICIOUS</span>
-              <strong id="kpi-flagged" class="kpi-value mono text-red">--</strong>
+
+            <div class="summary-kpi kpi-red">
+              <span class="summary-kpi-label">POTENTIAL MALICIOUS</span>
+              <strong id="kpi-flagged" class="summary-kpi-value mono">--</strong>
+              <span class="summary-kpi-sub">Outside range &mdash; review</span>
             </div>
-            <div class="kpi-card">
-              <span class="kpi-label">TOTAL DECLARED VALUE</span>
-              <strong id="kpi-value" class="kpi-value mono">--</strong>
+
+            <div class="summary-kpi kpi-neutral">
+              <span class="summary-kpi-label">TOTAL DECLARED VALUE</span>
+              <strong id="kpi-value" class="summary-kpi-value mono">--</strong>
+              <span class="summary-kpi-sub">Combined contract value</span>
             </div>
-</div>
-          <div class="kpi-card">
-            <span class="kpi-label">WITHIN MARKET RANGE</span>
-            <strong id="kpi-normal" class="kpi-value mono text-green">--</strong>
+          </div>
+
+          <div class="summary-card-foot">
+            <span class="foot-rule-label">BENCHMARK RULE</span>
+            <span class="foot-rule-text">Declared &#8369;/sqm compared against local zonal &amp; market reference</span>
+          </div>
         </div>
       </div>
     </main>
 
     <!-- How Lantad Works -->
-    <section class="how-it-works" aria-label="How Lantad Works">
-      <div class="how-inner">
-        <div class="how-header">
-          <span class="how-eyebrow">HOW LANTAD WORKS</span>
-        </div>
-        <div class="how-steps">
-          <div class="how-step">
-            <span class="step-num mono">01</span>
+    <section class="how-band" aria-label="How Lantad Works">
+      <div class="welcome-shell how-inner">
+        <span class="how-eyebrow">HOW LANTAD WORKS</span>
+        <div class="how-grid">
+          <article class="how-card">
+            <span class="how-step-badge mono">01</span>
             <div>
-              <h3>Load Public Land Records</h3>
-              <p>Inspect declared lot area, barangay location, and total contract price across Quezon City and Pasig.</p>
+              <h3>Select a City or Browse All</h3>
+              <p>Explore public land purchases across Quezon City and Pasig City on an interactive map.</p>
             </div>
-</div>
-          <div class="kpi-card">
-            <span class="kpi-label">POTENTIAL MALICIOUS</span>
-            <strong id="kpi-flagged" class="kpi-value mono text-red">--</strong>
-          <div class="how-step">
-            <span class="step-num mono">02</span>
-            <div>
-              <h3>Benchmark Market Range (0.5&times; &ndash; 2.0&times;)</h3>
-              <p>Run automated price checks comparing declared per-square-meter costs against local zonal benchmarks.</p>
-            </div>
-</div>
-          <div class="kpi-card">
-            <span class="kpi-label">TOTAL DECLARED VALUE</span>
-            <strong id="kpi-value" class="kpi-value mono">--</strong>
-          <div class="how-step">
-            <span class="step-num mono">03</span>
-            <div>
-              <h3>Flag &amp; Audit Price Outliers</h3>
-              <p>Highlight potential overpriced or undervalued parcels on the map with item-by-item cost breakdowns.</p>
-            </div>
-</div>
-</div>
+          </article>
 
-        <div class="disclaimer-box">
-          <strong>Transparency Note:</strong> A "Potential Malicious Project" flag indicates that a project's declared
-          price falls outside the 0.5× to 2.0× market benchmark range and warrants closer review—not legal proof of wrongdoing.
+          <article class="how-card">
+            <span class="how-step-badge mono">02</span>
+            <div>
+              <h3>Run Automated Price Check</h3>
+              <p>Compare each project's declared price per sqm against the 0.5&times; &ndash; 2.0&times; market benchmark range.</p>
+            </div>
+          </article>
+
+          <article class="how-card">
+            <span class="how-step-badge mono">03</span>
+            <div>
+              <h3>Inspect Flagged Projects</h3>
+              <p>Click any pin or card to inspect price variance, itemized breakdown, and public source links.</p>
+            </div>
+          </article>
         </div>
-</div>
-    </main>
+      </div>
     </section>
 
     <!-- Welcome Footer -->
-    <footer class="welcome-footer">
-      <p class="footer-note">
-        <strong>Transparency Note:</strong> Flags indicate prices outside the 0.5&times;&ndash;2.0&times; market range for review, not legal proof of wrongdoing.
-      </p>
-      <span class="footer-meta mono">LANTAD PROTOTYPE &bull; QC &amp; PASIG</span>
+    <footer class="welcome-footer-band">
+      <div class="welcome-shell footer-inner">
+        <p class="footer-note">
+          <strong>Transparency Note:</strong> A &ldquo;Potential Malicious Project&rdquo; flag indicates a declared price outside the 0.5&times;&ndash;2.0&times; market benchmark range and warrants review&mdash;not legal proof of wrongdoing.
+        </p>
+        <span class="footer-meta mono">LANTAD PROTOTYPE &bull; QC &amp; PASIG</span>
+      </div>
     </footer>
-</section>
+  </section><!-- =========================================================
+       SCREEN 1: WELCOME
+  ========================================================== -->
+  <section id="view-welcome" class="view active">
+    <!-- Navigation -->
+    <header class="topbar welcome-nav">
+      <div class="welcome-shell nav-inner">
+        <div class="brand">
+          <span class="brand-logo">LANTAD</span>
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-sub">Land Purchase Price Checker</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" onclick="showView('login')">Staff Login</button>
+        </div>
+      </div>
+    </header>
 
+    <!-- Welcome Hero -->
+    <main class="welcome-hero-band">
+      <div class="welcome-shell welcome-hero-grid">
+        <!-- Left Column: Headline & Actions -->
+        <div class="hero-copy">
+          <span class="hero-eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            QUEZON CITY &amp; PASIG CITY &bull; PROTOTYPE
+          </span>
+
+          <h1>Expose Unusual Public Land Prices at a Glance</h1>
+
+          <p class="hero-lead">
+            Compare declared public land-purchase prices against local market benchmarks
+            (0.5&times; &ndash; 2.0&times; range) and flag potential malicious projects directly from declared data.
+          </p>
+
+          <div class="hero-cta-row">
+            <button class="btn btn-primary btn-lg" onclick="openExplorerWithCity('All')">
+              Explore Both Cities
+            </button>
+            <button class="btn btn-outline btn-lg" onclick="openExplorerWithCity('Quezon City')">
+              Quezon City
+            </button>
+            <button class="btn btn-outline btn-lg" onclick="openExplorerWithCity('Pasig City')">
+              Pasig City
+            </button>
+          </div>
+
+          <div class="hero-legend">
+            <span class="hero-legend-item">
+              <span class="dot dot-green"></span>
+              Within Market Range (0.5&times; &ndash; 2.0&times;)
+            </span>
+            <span class="hero-legend-item">
+              <span class="dot dot-red"></span>
+              Potential Malicious Project
+            </span>
+          </div>
+        </div>
+
+        <!-- Right Column: Elevated Live Dataset Summary Card -->
+        <div class="hero-summary-card">
+          <div class="summary-card-head">
+            <span class="summary-card-title">LIVE DATASET SUMMARY</span>
+            <span class="summary-card-pill mono">0.5&times; &ndash; 2.0&times; Benchmark</span>
+          </div>
+
+          <div class="summary-kpi-grid">
+            <div class="summary-kpi kpi-neutral">
+              <span class="summary-kpi-label">TRACKED LAND PROJECTS</span>
+              <strong id="kpi-total" class="summary-kpi-value mono">--</strong>
+              <span class="summary-kpi-sub">Across QC &amp; Pasig</span>
+            </div>
+
+            <div class="summary-kpi kpi-green">
+              <span class="summary-kpi-label">WITHIN MARKET RANGE</span>
+              <strong id="kpi-normal" class="summary-kpi-value mono">--</strong>
+              <span class="summary-kpi-sub">0.5&times; &ndash; 2.0&times; benchmark</span>
+            </div>
+
+            <div class="summary-kpi kpi-red">
+              <span class="summary-kpi-label">POTENTIAL MALICIOUS</span>
+              <strong id="kpi-flagged" class="summary-kpi-value mono">--</strong>
+              <span class="summary-kpi-sub">Outside range &mdash; review</span>
+            </div>
+
+            <div class="summary-kpi kpi-neutral">
+              <span class="summary-kpi-label">TOTAL DECLARED VALUE</span>
+              <strong id="kpi-value" class="summary-kpi-value mono">--</strong>
+              <span class="summary-kpi-sub">Combined contract value</span>
+            </div>
+          </div>
+
+          <div class="summary-card-foot">
+            <span class="foot-rule-label">BENCHMARK RULE</span>
+            <span class="foot-rule-text">Declared &#8369;/sqm compared against local zonal &amp; market reference</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- How Lantad Works -->
+    <section class="how-band" aria-label="How Lantad Works">
+      <div class="welcome-shell how-inner">
+        <span class="how-eyebrow">HOW LANTAD WORKS</span>
+        <div class="how-grid">
+          <article class="how-card">
+            <span class="how-step-badge mono">01</span>
+            <div>
+              <h3>Select a City or Browse All</h3>
+              <p>Explore public land purchases across Quezon City and Pasig City on an interactive map.</p>
+            </div>
+          </article>
+
+          <article class="how-card">
+            <span class="how-step-badge mono">02</span>
+            <div>
+              <h3>Run Automated Price Check</h3>
+              <p>Compare each project's declared price per sqm against the 0.5&times; &ndash; 2.0&times; market benchmark range.</p>
+            </div>
+          </article>
+
+          <article class="how-card">
+            <span class="how-step-badge mono">03</span>
+            <div>
+              <h3>Inspect Flagged Projects</h3>
+              <p>Click any pin or card to inspect price variance, itemized breakdown, and public source links.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Welcome Footer -->
+    <footer class="welcome-footer-band">
+      <div class="welcome-shell footer-inner">
+        <p class="footer-note">
+          <strong>Transparency Note:</strong> A &ldquo;Potential Malicious Project&rdquo; flag indicates a declared price outside the 0.5&times;&ndash;2.0&times; market benchmark range and warrants review&mdash;not legal proof of wrongdoing.
+        </p>
+        <span class="footer-meta mono">LANTAD PROTOTYPE &bull; QC &amp; PASIG</span>
+      </div>
+    </footer>
+  </section>
 <!-- =========================================================
