@@ -1,0 +1,160 @@
+[
+  {
+    "id": "PSG-001",
+    "title": "Nagpayong land (social services, park, school annex)",
+    "city": "Pasig City",
+    "barangay": "Nagpayong",
+    "lat": 14.5855,
+    "lng": 121.104,
+    "landAreaSqm": 25825,
+    "declaredPrice": 142000000,
+    "derivedPricePerSqm": 5498.55,
+    "marketRatePerSqm": 8000,
+    "sources": [
+      "https://mb.com.ph/2022/10/20/all-systems-go-for-pasig-school-expansion-projects",
+      "https://pasigcity.gov.ph/city-ordinances",
+      "https://elibrary.judiciary.gov.ph/thebookshelf/showdocs/1/33506"
+    ]
+  },
+  {
+    "id": "PSG-002",
+    "title": "Pinagbuhatan Proper land (school expansion)",
+    "city": "Pasig City",
+    "barangay": "Pinagbuhatan",
+    "lat": 14.5582,
+    "lng": 121.0928,
+    "landAreaSqm": 3352,
+    "declaredPrice": 60000000,
+    "derivedPricePerSqm": 17899.76,
+    "marketRatePerSqm": 12000,
+    "sources": [
+      "https://mb.com.ph/2022/10/20/all-systems-go-for-pasig-school-expansion-projects",
+      "https://pasigcity.gov.ph/city-ordinances"
+    ]
+  },
+  {
+    "id": "PSG-003",
+    "title": "Farmer's Avenue portion, TCT 90487 (Clemente Santos heirs)",
+    "city": "Pasig City",
+    "barangay": "Bambang",
+    "lat": 14.5588,
+    "lng": 121.0772,
+    "landAreaSqm": 388,
+    "declaredPrice": 4268000,
+    "derivedPricePerSqm": 11000,
+    "marketRatePerSqm": 10000,
+    "sources": [
+      "https://adminbeta2022.pasigcity.gov.ph/storage/city_ordinance/2022/04/19/6333986917cd21664325737Ord16-11.PDF"
+    ]
+  },
+  {
+    "id": "PSG-004",
+    "title": "Farmers Avenue aggregate lots (Heirs of Victorino)",
+    "city": "Pasig City",
+    "barangay": "Bambang",
+    "lat": 14.5594,
+    "lng": 121.0765,
+    "landAreaSqm": 1827,
+    "declaredPrice": 14067900,
+    "derivedPricePerSqm": 7700,
+    "marketRatePerSqm": 10000,
+    "sources": [
+      "https://adminbeta2022.pasigcity.gov.ph/storage/city_ordinance/2022/04/19/6333986917cd21664325737Ord16-11.PDF"
+    ]
+  },
+  {
+    "id": "PSG-005",
+    "title": "Buting Road Lot 3 (Spouses Marcelo)",
+    "city": "Pasig City",
+    "barangay": "Buting",
+    "lat": 14.5535,
+    "lng": 121.0695,
+    "landAreaSqm": 155,
+    "declaredPrice": 1364000,
+    "derivedPricePerSqm": 8800,
+    "marketRatePerSqm": 10000,
+    "sources": [
+      "https://assets.pasigcity.gov.ph/storage/city_ordinance/2022/04/11/6333983ceff421664325692Ord14-11.PDF",
+      "https://adminbeta2022.pasigcity.gov.ph/storage/city_ordinance/2022/04/19/6333986917cd21664325737Ord16-11.PDF"
+    ]
+  },
+  {
+    "id": "PSG-006",
+    "title": "San Agustin Street (Heirs of Reynoso)",
+    "city": "Pasig City",
+    "barangay": "Palatiw",
+    "lat": 14.5605,
+    "lng": 121.084,
+    "landAreaSqm": 257,
+    "declaredPrice": 2261000,
+    "derivedPricePerSqm": 8797.67,
+    "marketRatePerSqm": 10000,
+    "sources": [
+      "https://adminbeta2022.pasigcity.gov.ph/storage/city_ordinance/2022/04/19/6333986917cd21664325737Ord16-11.PDF"
+    ]
+  },
+  {
+    "id": "PSG-007",
+    "title": "Farmer's Avenue 408 sqm (Pacita Realty), TCT 90487",
+    "city": "Pasig City",
+    "barangay": "Bambang",
+    "lat": 14.5591,
+    "lng": 121.0778,
+    "landAreaSqm": 408,
+    "declaredPrice": 8976000,
+    "derivedPricePerSqm": 22000,
+    "marketRatePerSqm": 10000,
+    "sources": [
+      "https://adminbeta2022.pasigcity.gov.ph/storage/city_ordinance/2022/04/19/6333986917cd21664325737Ord16-11.PDF"
+    ]
+  },
+  {
+    "id": "PSG-008",
+    "title": "San Miguel Elementary School site / Market Avenue (R. Saguisag Sr.)",
+    "city": "Pasig City",
+    "barangay": "San Miguel",
+    "lat": 14.567,
+    "lng": 121.089,
+    "landAreaSqm": 731,
+    "declaredPrice": 12061500,
+    "derivedPricePerSqm": 16500,
+    "marketRatePerSqm": 14000,
+    "sources": [
+      "https://adminbeta2022.pasigcity.gov.ph/storage/city_ordinance/2022/04/19/6333986917cd21664325737Ord16-11.PDF"
+    ]
+  },
+  {
+    "id": "QC-009",
+    "title": "Sitio Veterans land purchase (Tofemi/Kanejin)",
+    "city": "Quezon City",
+    "barangay": "Bagong Silangan",
+    "lat": 14.7025,
+    "lng": 121.111,
+    "landAreaSqm": 36651,
+    "declaredPrice": 110000000,
+    "derivedPricePerSqm": 3001.28,
+    "marketRatePerSqm": 12000,
+    "sources": [
+      "https://mb.com.ph/2020/08/29/quezon-city-govt-buys-land-for-housing-project-of-3000-informal-settlers",
+      "https://newsinfo.inquirer.net/1529983/joy-belmonte-assures-3478-qc-informal-settlers-of-land-ownership/amp",
+      "https://quezoncity.gov.ph/?p=22141",
+      "https://www.philstar.com/nation/2020/08/29/2038544/quezon-city-buys-land-1800-families"
+    ]
+  },
+  {
+    "id": "QC-010",
+    "title": "Payatas land purchase for ~1,200 families",
+    "city": "Quezon City",
+    "barangay": "Payatas",
+    "lat": 14.714,
+    "lng": 121.102,
+    "landAreaSqm": 65025,
+    "declaredPrice": 195000000,
+    "derivedPricePerSqm": 2998.85,
+    "marketRatePerSqm": 12000,
+    "sources": [
+      "https://mb.com.ph/2020/08/29/quezon-city-govt-buys-land-for-housing-project-of-3000-informal-settlers",
+      "https://newsinfo.inquirer.net/1529983/joy-belmonte-assures-3478-qc-informal-settlers-of-land-ownership/amp"
+    ]
+  }
+]
