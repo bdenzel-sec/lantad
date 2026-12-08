@@ -1,17 +1,17 @@
 const map = L.map("map", {
   zoomControl: false,
-  center: [14.6255, 121.1245],
-  zoom: 12,
+  center: [14.5764, 121.0851], // Pasig City / Metro Manila
+  zoom: 13,
 });
 
 L.control.zoom({ position: "bottomright" }).addTo(map);
 
-// Free map tile layers (no API key needed)
+// 100% Free map tile layers (no API key required)
 const streetLayer = L.tileLayer(
-  "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+  "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
   {
-    maxZoom: 20,
-    attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }
 );
 
@@ -42,43 +42,6 @@ btnSatellite.addEventListener("click", () => {
   btnSatellite.classList.add("active");
   btnStreet.classList.remove("active");
 });
-
-// Fallback sample parcels if data/land_projects.json cannot be reached
-const FALLBACK_PROJECTS = [
-  {
-    id: "antipolo-ridge",
-    name: "Antipolo Ridge Parcel",
-    location: "Cupang, Antipolo, Rizal",
-    area: "1,250 sqm",
-    price: "₱18,750,000",
-    status: "Available",
-    lat: 14.6255,
-    lng: 121.1245,
-    description: "Elevated corner lot with overlooking city views and concrete road access.",
-  },
-  {
-    id: "marikina-valley-hub",
-    name: "Valley Commercial Lot",
-    location: "Marikina Heights, Metro Manila",
-    area: "840 sqm",
-    price: "₱29,400,000",
-    status: "Reserved",
-    lat: 14.6507,
-    lng: 121.1165,
-    description: "High-visibility frontage suited for mixed-use retail or boutique office development.",
-  },
-  {
-    id: "quezon-city-lot",
-    name: "Commonwealth Prime Parcel",
-    location: "Quezon City, Metro Manila",
-    area: "1,500 sqm",
-    price: "₱45,000,000",
-    status: "Available",
-    lat: 14.676,
-    lng: 121.0437,
-    description: "Accessible commercial-residential lot near major transit corridors.",
-  },
-];
 
 // App state
 let allProjects = [];
@@ -116,7 +79,47 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
-// Normalizes arrays, { projects: [...] }, or GeoJSON FeatureCollections
+// Extracts coordinates from objects, [lat, lng] arrays, or "lat, lng" strings
+function extractCoords(item) {
+  let lat = item.lat ?? item.latitude ?? item.Latitude ?? item.LAT;
+  let lng = item.lng ?? item.lon ?? item.longitude ?? item.Longitude ?? item.LNG ?? item.LON;
+
+  const nested = item.coordinates ?? item.coords ?? item.position ?? item.geo ?? item.point;
+  if ((lat == null || lng == null) && nested) {
+    if (Array.isArray(nested) && nested.length >= 2) {
+      // Handle [lat, lng] vs GeoJSON [lng, lat]
+      const a = Number(nested[0]);
+      const b = Number(nested[1]);
+      if (Math.abs(a) <= 90 && Math.abs(b) > 90) {
+        lat = a;
+        lng = b;
+      } else if (Math.abs(b) <= 90 && Math.abs(a) > 90) {
+        lat = b;
+        lng = a;
+      } else {
+        lat = a;
+        lng = b;
+      }
+    } else if (typeof nested === "string" && nested.includes(",")) {
+      const parts = nested.split(",").map((s) => Number(s.trim()));
+      lat = parts[0];
+      lng = parts[1];
+    } else if (typeof nested === "object") {
+      lat = nested.lat ?? nested.latitude;
+      lng = nested.lng ?? nested.lon ?? nested.longitude;
+    }
+  }
+
+  const parsedLat = lat === "" || lat === null ? NaN : Number(lat);
+  const parsedLng = lng === "" || lng === null ? NaN : Number(lng);
+
+  // Reject [0, 0] so missing coordinates don't pile up in the ocean
+  if (!Number.isFinite(parsedLat) || !Number.isFinite(parsedLng) || (parsedLat === 0 && parsedLng === 0)) {
+    return null;
+  }
+  return { lat: parsedLat, lng: parsedLng };
+}
+
 function normalizeProjects(raw) {
   let items = [];
   if (Array.isArray(raw)) {
@@ -124,8 +127,7 @@ function normalizeProjects(raw) {
   } else if (raw && Array.isArray(raw.features)) {
     items = raw.features.map((f) => ({
       ...(f.properties || {}),
-      lng: f.geometry?.coordinates?.[0],
-      lat: f.geometry?.coordinates?.[1],
+      coordinates: f.geometry?.coordinates,
     }));
   } else if (raw && Array.isArray(raw.projects)) {
     items = raw.projects;
@@ -135,23 +137,20 @@ function normalizeProjects(raw) {
     items = raw.data;
   }
 
-  return items
-    .map((item, index) => {
-      const lat = Number(item.lat ?? item.latitude ?? item.coordinates?.lat);
-      const lng = Number(item.lng ?? item.lon ?? item.longitude ?? item.coordinates?.lng);
-      return {
-        id: String(item.id ?? index),
-        name: item.name ?? item.title ?? item.project_name ?? `Project ${index + 1}`,
-        location: item.location ?? item.municipality ?? item.city ?? item.address ?? "",
-        price: item.price ?? item.price_per_sqm ?? item.budget ?? "",
-        area: item.area ?? item.size ?? item.lot_area ?? item.hectares ?? "",
-        status: item.status ?? item.type ?? item.category ?? "",
-        description: item.description ?? item.details ?? item.notes ?? "",
-        lat,
-        lng,
-      };
-    })
-    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  return items.map((item, index) => {
+    const coords = extractCoords(item);
+    return {
+      id: String(item.id ?? index),
+      name: item.name ?? item.title ?? item.project_name ?? `Project ${index + 1}`,
+      location: item.location ?? item.municipality ?? item.city ?? item.address ?? "",
+      price: item.price ?? item.price_per_sqm ?? item.amount ?? "",
+      area: item.area ?? item.size ?? item.lot_area ?? item.hectares ?? "",
+      status: item.status ?? item.type ?? item.category ?? "",
+      description: item.description ?? item.details ?? item.notes ?? "",
+      lat: coords ? coords.lat : null,
+      lng: coords ? coords.lng : null,
+    };
+  });
 }
 
 function createPillIcon(project, isActive) {
@@ -182,11 +181,16 @@ function selectProject(project) {
   activeId = project.id;
   updateActiveStyles();
 
-  map.flyTo([project.lat, project.lng], Math.max(map.getZoom(), 15), {
-    duration: 0.7,
-  });
+  const hasCoords = Number.isFinite(project.lat) && Number.isFinite(project.lng);
+  if (hasCoords) {
+    map.flyTo([project.lat, project.lng], Math.max(map.getZoom(), 15), {
+      duration: 0.7,
+    });
+  }
 
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${project.lat},${project.lng}`;
+  const directionsUrl = hasCoords
+    ? `https://www.google.com/maps/dir/?api=1&destination=${project.lat},${project.lng}`
+    : "";
 
   detailContent.innerHTML = `
     <div class="detail-title">${escapeHtml(project.name)}</div>
@@ -196,11 +200,9 @@ function selectProject(project) {
       ${project.price ? `<div class="detail-stat"><span>Price</span>${escapeHtml(project.price)}</div>` : ""}
       ${project.area ? `<div class="detail-stat"><span>Area</span>${escapeHtml(project.area)}</div>` : ""}
       ${project.status ? `<div class="detail-stat"><span>Status</span>${escapeHtml(project.status)}</div>` : ""}
-      <div class="detail-stat"><span>Coordinates</span>${project.lat.toFixed(4)}, ${project.lng.toFixed(4)}</div>
+      <div class="detail-stat"><span>Coordinates</span>${hasCoords ? `${project.lat.toFixed(4)}, ${project.lng.toFixed(4)}` : "Not in JSON"}</div>
     </div>
-    <div style="margin-top: 12px;">
-      <a href="${directionsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:9px 12px;border-radius:10px;background:#0071e3;color:#fff;font-size:13px;font-weight:600;text-decoration:none;">Open Directions</a>
-    </div>
+    ${directionsUrl ? `<div style="margin-top: 12px;"><a href="${directionsUrl}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:9px 12px;border-radius:10px;background:#0071e3;color:#fff;font-size:13px;font-weight:600;text-decoration:none;">Open Directions</a></div>` : ""}
   `;
   detailPanel.classList.remove("hidden");
 }
@@ -219,13 +221,15 @@ function render(projects, fitToBounds = false) {
   const bounds = [];
 
   projects.forEach((project) => {
-    const marker = L.marker([project.lat, project.lng], {
-      icon: createPillIcon(project, project.id === activeId),
-    }).addTo(markerGroup);
+    if (Number.isFinite(project.lat) && Number.isFinite(project.lng)) {
+      const marker = L.marker([project.lat, project.lng], {
+        icon: createPillIcon(project, project.id === activeId),
+      }).addTo(markerGroup);
 
-    marker.on("click", () => selectProject(project));
-    markersById.set(project.id, marker);
-    bounds.push([project.lat, project.lng]);
+      marker.on("click", () => selectProject(project));
+      markersById.set(project.id, marker);
+      bounds.push([project.lat, project.lng]);
+    }
 
     const card = document.createElement("div");
     card.className = `project-card ${project.id === activeId ? "active" : ""}`;
@@ -253,13 +257,11 @@ async function initApp() {
     const res = await fetch("./data/land_projects.json");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const raw = await res.json();
-    const parsed = normalizeProjects(raw);
-    allProjects = parsed.length ? parsed : FALLBACK_PROJECTS;
+    allProjects = normalizeProjects(raw);
     render(allProjects, true);
   } catch (err) {
-    console.warn("Using fallback data because data/land_projects.json failed to load:", err);
-    allProjects = FALLBACK_PROJECTS;
-    render(allProjects, true);
+    console.error("Failed to load data/land_projects.json:", err);
+    listEl.innerHTML = `<div class="project-meta" style="padding: 12px;">Could not load data/land_projects.json.</div>`;
   }
 }
 
