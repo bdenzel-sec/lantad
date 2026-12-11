@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lantad — Land Purchase Price Checker</title>
+  <title>Lantad — Public Land Purchase Price Checker</title>
 
   <!-- Favicon: Framed L Parcel Mark (#334EAC) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23334EAC'/%3E%3Cpath d='M18 18 V46 H46' fill='none' stroke='%23F9FCFF' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='36,16 48,28 36,40 24,28' fill='none' stroke='%23F9FCFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='28' r='3.5' fill='%2310B981'/%3E%3C/svg%3E" />
@@ -11,25 +11,30 @@
   <!-- Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Leaflet Map CSS & App Styles -->
+  <!-- Leaflet Map, MarkerCluster & App Styles -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/map.css" />
 </head>
 <body>
+
+  <!-- Accessibility: Skip to Main Content -->
+  <a href="#welcome-main" class="skip-link">Skip to main content</a>
 
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <!-- =========================================================
-       SCREEN 1: WELCOME
+       SCREEN 1: PUBLIC LANDING PAGE
   ========================================================== -->
   <section id="view-welcome" class="view active">
-    <!-- Navigation -->
+    <!-- Public Navigation -->
     <header class="topbar welcome-nav">
       <div class="welcome-shell nav-inner">
-        <div class="brand clickable" onclick="showView('welcome')">
+        <div class="brand clickable" onclick="showView('welcome')" role="button" tabindex="0" aria-label="Lantad Home">
           <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
             <rect width="64" height="64" rx="15" fill="#334EAC" />
             <path d="M18 18 V46 H46" fill="none" stroke="#F9FCFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
@@ -40,16 +45,33 @@
           <span class="brand-divider" aria-hidden="true"></span>
           <span class="brand-sub">Land Purchase Price Checker</span>
         </div>
-        <div class="topbar-actions">
-          <button class="btn btn-ghost" onclick="showView('about')">About Us</button>
-          <button class="btn btn-ghost" onclick="showView('login')">Staff Login</button>
-        </div>
+
+        <!-- Mobile Menu Toggle -->
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          id="mobile-menu-btn"
+          aria-expanded="false"
+          aria-controls="public-nav-menu"
+          aria-label="Toggle navigation menu"
+          onclick="toggleMobileNav()"
+        >
+          Menu
+        </button>
+
+        <nav class="public-nav-menu" id="public-nav-menu" aria-label="Primary Navigation">
+          <a href="#explorer" class="nav-link" onclick="event.preventDefault(); openExplorerWithCity('All');">Explore Map</a>
+          <a href="#how-it-works" class="nav-link">How It Works</a>
+          <a href="#methodology-sources" class="nav-link">Data &amp; Methodology</a>
+          <a href="#about" class="nav-link" onclick="event.preventDefault(); showView('about');">About Us</a>
+          <button type="button" class="staff-login-link" onclick="showView('login')">Staff Login</button>
+        </nav>
       </div>
     </header>
 
     <!-- Welcome Hero with Animated Background Slideshow -->
-    <main class="welcome-hero-band">
-      <div class="hero-slideshow" aria-hidden="true">
+    <main id="welcome-main" class="welcome-hero-band">
+      <div class="hero-slideshow" role="img" aria-label="Quezon City and Pasig City skyline backdrop">
         <div
           class="hero-slide hero-slide-1"
           style="background-image: url('./Quezon-Memorial-Circle-1.jpg');"
@@ -62,114 +84,150 @@
       </div>
 
       <div class="welcome-shell welcome-hero-grid">
-        <!-- Left Column: Headline & Actions -->
+        <!-- Left Column: Plain-Language Headline & Clear Action Hierarchy -->
         <div class="hero-copy">
           <span class="hero-eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            QUEZON CITY &amp; PASIG CITY &bull; PROTOTYPE
+            QUEZON CITY &amp; PASIG CITY &bull; CIVIC TRANSPARENCY PROTOTYPE
           </span>
 
-          <h1>Expose Unusual Public Land Prices at a Glance</h1>
+          <h1>Check Public Land Purchase Prices at a Glance</h1>
 
           <p class="hero-lead">
-            Compare declared public land-purchase prices against local market benchmarks
-            (0.5&times; &ndash; 2.0&times; range) and flag potential malicious projects directly from declared data.
+            Compare declared government land-purchase prices per square meter against a
+            <strong>0.5&times; &ndash; 2.0&times;</strong> local market benchmark&mdash;meaning purchases priced
+            below half or more than double typical neighborhood values are automatically flagged for public review.
           </p>
 
-          <div class="hero-cta-row">
-            <button class="btn btn-accent btn-lg" onclick="openExplorerWithCity('All')">
+          <!-- Primary CTA + Secondary City Filters -->
+          <div class="hero-cta-row" role="group" aria-label="Choose a city to explore">
+            <button type="button" class="btn btn-accent btn-lg btn-primary-cta" onclick="openExplorerWithCity('All')">
               Explore Both Cities
             </button>
-            <button class="btn btn-hero-glass btn-lg" onclick="openExplorerWithCity('Quezon City')">
+            <button type="button" class="btn btn-hero-glass btn-lg" onclick="openExplorerWithCity('Quezon City')">
               Quezon City
             </button>
-            <button class="btn btn-hero-glass btn-lg" onclick="openExplorerWithCity('Pasig City')">
+            <button type="button" class="btn btn-hero-glass btn-lg" onclick="openExplorerWithCity('Pasig City')">
               Pasig City
             </button>
           </div>
 
-          <div class="hero-legend">
+          <!-- Consistent Status Legend -->
+          <div class="hero-legend" aria-label="Map pin status legend">
             <span class="hero-legend-item">
-              <span class="dot dot-green"></span>
+              <span class="dot dot-green" aria-hidden="true"></span>
               Within Market Range (0.5&times; &ndash; 2.0&times;)
             </span>
             <span class="hero-legend-item">
-              <span class="dot dot-red"></span>
-              Potential Malicious Project
+              <span class="dot dot-red" aria-hidden="true"></span>
+              Flagged for Review
             </span>
           </div>
         </div>
 
-        <!-- Right Column: Frosted Glass Live Dataset Summary Card -->
-        <div class="hero-summary-card">
-          <div class="summary-card-head">
-            <span class="summary-card-title">LIVE DATASET SUMMARY</span>
-            <span class="summary-card-pill mono">0.5&times; &ndash; 2.0&times; Benchmark</span>
-          </div>
-
-          <div class="summary-kpi-grid">
-            <div class="summary-kpi kpi-neutral">
-              <span class="summary-kpi-label">TRACKED LAND PROJECTS</span>
-              <strong id="kpi-total" class="summary-kpi-value mono">--</strong>
-              <span class="summary-kpi-sub">Across QC &amp; Pasig</span>
+        <!-- Right Column: Frosted Glass Dataset Summary Card + Inline Transparency Note -->
+        <div class="hero-right-col">
+          <aside class="hero-summary-card" aria-labelledby="summary-card-heading">
+            <div class="summary-card-head">
+              <span class="summary-card-title" id="summary-card-heading">DATASET SUMMARY</span>
+              <span class="summary-card-pill mono">0.5&times; &ndash; 2.0&times; Benchmark</span>
             </div>
 
-            <div class="summary-kpi kpi-green">
-              <span class="summary-kpi-label">WITHIN MARKET RANGE</span>
-              <strong id="kpi-normal" class="summary-kpi-value mono">--</strong>
-              <span class="summary-kpi-sub">0.5&times; &ndash; 2.0&times; benchmark</span>
+            <div class="summary-kpi-grid">
+              <div class="summary-kpi kpi-neutral">
+                <span class="summary-kpi-label">TRACKED LAND PROJECTS</span>
+                <strong id="kpi-total" class="summary-kpi-value mono">--</strong>
+                <span class="summary-kpi-sub">Across QC &amp; Pasig</span>
+              </div>
+
+              <div class="summary-kpi kpi-green">
+                <span class="summary-kpi-label">WITHIN MARKET RANGE</span>
+                <strong id="kpi-normal" class="summary-kpi-value mono">--</strong>
+                <span class="summary-kpi-sub">Matches local benchmark</span>
+              </div>
+
+              <div class="summary-kpi kpi-red">
+                <span class="summary-kpi-label">FLAGGED FOR REVIEW</span>
+                <strong id="kpi-flagged" class="summary-kpi-value mono">--</strong>
+                <span class="summary-kpi-sub">Outside range &mdash; audit</span>
+              </div>
+
+              <div class="summary-kpi kpi-neutral">
+                <span class="summary-kpi-label">TOTAL DECLARED VALUE</span>
+                <strong id="kpi-value" class="summary-kpi-value mono">--</strong>
+                <span class="summary-kpi-sub">Combined contract value</span>
+              </div>
             </div>
 
-            <div class="summary-kpi kpi-red">
-              <span class="summary-kpi-label">POTENTIAL MALICIOUS</span>
-              <strong id="kpi-flagged" class="summary-kpi-value mono">--</strong>
-              <span class="summary-kpi-sub">Outside range &mdash; review</span>
+            <div class="summary-card-foot">
+              <span class="foot-rule-label">BENCHMARK RULE</span>
+              <span class="foot-rule-text">Declared &#8369;/sqm compared against local zonal &amp; market reference</span>
             </div>
+          </aside>
 
-            <div class="summary-kpi kpi-neutral">
-              <span class="summary-kpi-label">TOTAL DECLARED VALUE</span>
-              <strong id="kpi-value" class="summary-kpi-value mono">--</strong>
-              <span class="summary-kpi-sub">Combined contract value</span>
-            </div>
-          </div>
-
-          <div class="summary-card-foot">
-            <span class="foot-rule-label">BENCHMARK RULE</span>
-            <span class="foot-rule-text">Declared &#8369;/sqm compared against local zonal &amp; market reference</span>
-          </div>
+          <!-- Transparency Note Directly Under Stats Card -->
+          <p class="hero-inline-note" role="note">
+            <strong>Transparency Note:</strong> A &ldquo;Flagged for Review&rdquo; status indicates a declared price
+            outside the 0.5&times;&ndash;2.0&times; local benchmark range and warrants verification&mdash;not legal proof of wrongdoing.
+          </p>
         </div>
       </div>
     </main>
 
     <!-- How Lantad Works -->
-    <section class="how-band" aria-label="How Lantad Works">
+    <section class="how-band" id="how-it-works" aria-labelledby="how-heading">
       <div class="welcome-shell how-inner">
-        <span class="how-eyebrow">HOW LANTAD WORKS</span>
+        <span class="how-eyebrow" id="how-heading">HOW LANTAD WORKS</span>
         <div class="how-grid">
           <article class="how-card">
-            <span class="how-step-badge mono">01</span>
+            <span class="how-step-badge mono" aria-hidden="true">01</span>
             <div>
               <h3>Select a City or Browse All</h3>
-              <p>Explore public land purchases across Quezon City and Pasig City on an interactive map.</p>
+              <p>Explore geolocated public land acquisitions across Quezon City and Pasig City on an interactive map.</p>
             </div>
           </article>
 
           <article class="how-card">
-            <span class="how-step-badge mono">02</span>
+            <span class="how-step-badge mono" aria-hidden="true">02</span>
             <div>
-              <h3>Run Automated Price Check</h3>
-              <p>Compare each project's declared price per sqm against the 0.5&times; &ndash; 2.0&times; market benchmark range.</p>
+              <h3>Compare Price Per Sq. Meter</h3>
+              <p>Check each contract&rsquo;s declared &#8369;/sqm against the 0.5&times; &ndash; 2.0&times; local benchmark range (50% to 200% of estimated market rate).</p>
             </div>
           </article>
 
           <article class="how-card">
-            <span class="how-step-badge mono">03</span>
+            <span class="how-step-badge mono" aria-hidden="true">03</span>
             <div>
               <h3>Inspect Flagged Projects</h3>
-              <p>Click any pin or card to inspect price variance, itemized breakdown, and public source links.</p>
+              <p>Click any pin or sidebar card to review price variance, lot size breakdown, and links to public records.</p>
             </div>
           </article>
         </div>
+      </div>
+    </section>
+
+    <!-- Public Credibility Section: Methodology & Data Sources -->
+    <section class="methodology-band" id="methodology-sources" aria-labelledby="methodology-heading">
+      <div class="welcome-shell methodology-grid">
+        <article class="method-card">
+          <span class="how-eyebrow" id="methodology-heading">METHODOLOGY</span>
+          <h3>How Prices Are Benchmarked</h3>
+          <p>
+            Lantad divides each contract&rsquo;s total declared purchase price by its documented land area (in square meters)
+            to compute the effective price per square meter. That rate is compared against local BIR zonal valuations
+            and neighborhood market references to highlight statistical outliers for citizen and auditor review.
+          </p>
+        </article>
+
+        <article class="method-card">
+          <span class="how-eyebrow">PUBLIC DATA SOURCES</span>
+          <h3>Where the Records Come From</h3>
+          <ul class="method-source-list">
+            <li><strong>PhilGEPS:</strong> Philippine Government Electronic Procurement System award notices</li>
+            <li><strong>BIR Zonal Valuations:</strong> Bureau of Internal Revenue land valuation schedules for QC &amp; Pasig</li>
+            <li><strong>LGU Disclosures &amp; OpenStreetMap:</strong> Public procurement records and PSA/NAMRIA barangay boundaries</li>
+          </ul>
+        </article>
       </div>
     </section>
 
@@ -177,9 +235,9 @@
     <footer class="welcome-footer-band">
       <div class="welcome-shell footer-inner">
         <p class="footer-note">
-          <strong>Transparency Note:</strong> A &ldquo;Potential Malicious Project&rdquo; flag indicates a declared price outside the 0.5&times;&ndash;2.0&times; market benchmark range and warrants review&mdash;not legal proof of wrongdoing.
+          <strong>LANTAD &mdash; Land Purchase Price Checker:</strong> Public-facing civic transparency prototype for citizens, journalists, and auditors.
         </p>
-        <span class="footer-meta mono">LANTAD PROTOTYPE &bull; QC &amp; PASIG</span>
+        <span class="footer-meta mono">QC &amp; PASIG PROTOTYPE &bull; 2026</span>
       </div>
     </footer>
   </section>
@@ -191,7 +249,7 @@
     <!-- Navigation -->
     <header class="topbar welcome-nav">
       <div class="welcome-shell nav-inner">
-        <div class="brand clickable" onclick="showView('welcome')">
+        <div class="brand clickable" onclick="showView('welcome')" role="button" tabindex="0" aria-label="Back to Lantad Home">
           <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
             <rect width="64" height="64" rx="15" fill="#334EAC" />
             <path d="M18 18 V46 H46" fill="none" stroke="#F9FCFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
@@ -203,8 +261,8 @@
           <span class="brand-sub">Land Purchase Price Checker</span>
         </div>
         <div class="topbar-actions">
-          <button class="btn btn-ghost" onclick="showView('welcome')">Home</button>
-          <button class="btn btn-accent" onclick="openExplorerWithCity('All')">Explore Map</button>
+          <button type="button" class="btn btn-ghost" onclick="showView('welcome')">Home</button>
+          <button type="button" class="btn btn-accent" onclick="openExplorerWithCity('All')">Explore Map</button>
         </div>
       </div>
     </header>
@@ -323,7 +381,7 @@
                 <div class="member-fallback" aria-hidden="true">ZM</div>
                 <div class="member-overlay">
                   <h3>Zhereline Manalo</h3>
-                  <span class="member-role">Documentation & Quality Assurance</span>
+                  <span class="member-role">Documentation &amp; Quality Assurance</span>
                 </div>
               </article>
 
@@ -366,7 +424,7 @@
   ========================================================== -->
   <section id="view-explorer" class="view">
     <header class="topbar">
-      <div class="brand clickable" onclick="showView('welcome')">
+      <div class="brand clickable" onclick="showView('welcome')" role="button" tabindex="0" aria-label="Back to Lantad Home">
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
           <rect width="64" height="64" rx="15" fill="#334EAC" />
           <path d="M18 18 V46 H46" fill="none" stroke="#F9FCFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
@@ -378,32 +436,35 @@
       </div>
 
       <div class="city-switcher" role="group" aria-label="City filter">
-        <button class="seg-btn" data-city="Quezon City" onclick="setCityFilter('Quezon City')">Quezon City</button>
-        <button class="seg-btn" data-city="Pasig City" onclick="setCityFilter('Pasig City')">Pasig City</button>
-        <button class="seg-btn active" data-city="All" onclick="setCityFilter('All')">Both</button>
+        <button type="button" class="seg-btn" data-city="Quezon City" onclick="setCityFilter('Quezon City')">Quezon City</button>
+        <button type="button" class="seg-btn" data-city="Pasig City" onclick="setCityFilter('Pasig City')">Pasig City</button>
+        <button type="button" class="seg-btn active" data-city="All" onclick="setCityFilter('All')">Both</button>
       </div>
 
       <div class="topbar-actions">
-        <button class="btn btn-accent" onclick="runPriceCheck(true)">&#9654; Run Price Check</button>
-        <button id="nav-auth-btn" class="btn btn-ghost" onclick="handleAuthNav()">Staff Login</button>
+        <button type="button" class="btn btn-accent" onclick="runPriceCheck(true)">&#9654; Run Price Check</button>
+        <button type="button" id="nav-auth-btn" class="staff-login-link" onclick="handleAuthNav()">Staff Login</button>
       </div>
     </header>
 
     <div class="filter-bar">
-      <input
-        type="text"
-        id="search-input"
-        class="search-input"
-        placeholder="Search land project, barangay, or seller..."
-        oninput="renderExplorer()"
-      />
-      <div class="status-pills">
-        <button class="pill active" data-status="All" onclick="setStatusFilter('All')">All</button>
-        <button class="pill pill-green" data-status="Within Market Range" onclick="setStatusFilter('Within Market Range')">
+      <div class="search-wrap">
+        <input
+          type="text"
+          id="search-input"
+          class="search-input"
+          placeholder="Search land project, barangay, or seller..."
+          aria-label="Search land project, barangay, or seller"
+          oninput="renderExplorer()"
+        />
+      </div>
+      <div class="status-pills" role="group" aria-label="Filter projects by benchmark status">
+        <button type="button" class="pill active" data-status="All" onclick="setStatusFilter('All')">All</button>
+        <button type="button" class="pill pill-green" data-status="Within Market Range" onclick="setStatusFilter('Within Market Range')">
           &#10003; Within Market Range
         </button>
-        <button class="pill pill-red" data-status="Potential Malicious Project" onclick="setStatusFilter('Potential Malicious Project')">
-          &#9888; Potential Malicious Project
+        <button type="button" class="pill pill-red" data-status="Potential Malicious Project" onclick="setStatusFilter('Potential Malicious Project')">
+          &#9888; Flagged for Review
         </button>
       </div>
     </div>
@@ -420,14 +481,14 @@
 
       <!-- Right Map Canvas -->
       <div class="map-wrap">
-        <div id="map"></div>
+        <div id="map" role="region" aria-label="Interactive map of Quezon City and Pasig City land purchases"></div>
 
         <!-- Floating Map Legend -->
         <div class="map-legend">
           <div class="legend-title">MAP LEGEND</div>
-          <div class="legend-item"><span class="dot dot-green"></span> Within Market Range</div>
-          <div class="legend-item"><span class="dot dot-red"></span> Potential Malicious Project</div>
-          <div class="legend-item"><span class="dot dot-gray"></span> Not Yet Checked</div>
+          <div class="legend-item"><span class="dot dot-green" aria-hidden="true"></span> Within Market Range</div>
+          <div class="legend-item"><span class="dot dot-red" aria-hidden="true"></span> Flagged for Review</div>
+          <div class="legend-item"><span class="dot dot-gray" aria-hidden="true"></span> Not Yet Checked</div>
         </div>
 
         <!-- SCREEN 3: PROJECT INSPECTION SLIDE-OVER DRAWER -->
@@ -440,7 +501,7 @@
               </div>
               <h2 id="drawer-title">Project Title</h2>
             </div>
-            <button class="icon-btn" onclick="closeDrawer()" aria-label="Close panel">&times;</button>
+            <button type="button" class="icon-btn" onclick="closeDrawer()" aria-label="Close panel">&times;</button>
           </div>
 
           <div class="drawer-content">
@@ -490,7 +551,7 @@
           </div>
 
           <div class="drawer-footer">
-            <button class="btn btn-accent btn-full" onclick="runPriceCheck(true)">Re-run Price Check</button>
+            <button type="button" class="btn btn-accent btn-full" onclick="runPriceCheck(true)">Re-run Price Check</button>
             <p class="drawer-disclaimer">
               Flags indicate declared prices outside the local market range for review, not legal proof of wrongdoing.
             </p>
@@ -505,7 +566,7 @@
   ========================================================== -->
   <section id="view-login" class="view">
     <header class="topbar">
-      <div class="brand clickable" onclick="showView('welcome')">
+      <div class="brand clickable" onclick="showView('welcome')" role="button" tabindex="0" aria-label="Back to Lantad Home">
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
           <rect width="64" height="64" rx="15" fill="#334EAC" />
           <path d="M18 18 V46 H46" fill="none" stroke="#F9FCFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
@@ -516,7 +577,7 @@
         <span class="brand-sub">Staff Portal</span>
       </div>
       <div class="topbar-actions">
-        <button class="btn btn-ghost" onclick="showView('explorer')">Continue as Public Viewer</button>
+        <button type="button" class="btn btn-ghost" onclick="showView('explorer')">Continue as Public Viewer</button>
       </div>
     </header>
 
@@ -566,8 +627,8 @@
         <span class="brand-sub">Land Projects (JSON)</span>
       </div>
       <div class="topbar-actions">
-        <button class="btn btn-ghost" onclick="showView('explorer')">View Public Map</button>
-        <button class="btn btn-ghost" onclick="logout()">Log Out</button>
+        <button type="button" class="btn btn-ghost" onclick="showView('explorer')">View Public Map</button>
+        <button type="button" class="staff-login-link" onclick="logout()">Log Out</button>
       </div>
     </header>
 
@@ -582,15 +643,15 @@
             Import JSON
             <input type="file" id="import-json-input" accept=".json" onchange="importJSON(event)" hidden />
           </label>
-          <button class="btn btn-outline" onclick="exportJSON()">Export JSON</button>
-          <button class="btn btn-outline" onclick="resetToBaseData()">Reset Base JSON</button>
-          <button class="btn btn-primary" onclick="openProjectModal()">+ Add Land Project</button>
+          <button type="button" class="btn btn-outline" onclick="exportJSON()">Export JSON</button>
+          <button type="button" class="btn btn-outline" onclick="resetToBaseData()">Reset Base JSON</button>
+          <button type="button" class="btn btn-primary" onclick="openProjectModal()">+ Add Land Project</button>
         </div>
       </div>
 
       <div class="admin-banner">
         <span>Verify all Quezon City &amp; Pasig records against the 0.5&times; &ndash; 2.0&times; market threshold:</span>
-        <button class="btn btn-accent" onclick="runPriceCheck(true)">&#9654; Run End-to-End Price Check on All Records</button>
+        <button type="button" class="btn btn-accent" onclick="runPriceCheck(true)">&#9654; Run End-to-End Price Check on All Records</button>
       </div>
 
       <div class="table-wrap">
@@ -620,7 +681,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="modal-title">Add Land Project</h3>
-        <button class="icon-btn" onclick="closeProjectModal()">&times;</button>
+        <button type="button" class="icon-btn" onclick="closeProjectModal()" aria-label="Close modal">&times;</button>
       </div>
       <form id="project-form" onsubmit="saveProjectForm(event)">
         <input type="hidden" id="form-id" />
@@ -678,8 +739,19 @@
     </div>
   </div>
 
-  <!-- Leaflet Map JS & App Logic -->
+  <!-- Leaflet Map, MarkerCluster & App Logic -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="./js/map.js"></script>
   <script src="./js/app.js"></script>
+  <script>
+    function toggleMobileNav() {
+      const menu = document.getElementById('public-nav-menu');
+      const btn = document.getElementById('mobile-menu-btn');
+      if (!menu || !btn) return;
+      const isOpen = menu.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(isOpen));
+    }
+  </script>
 </body>
 </html>
