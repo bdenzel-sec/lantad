@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="./css/styles.css" />
   <link rel="stylesheet" href="./css/map.css" />
+  <link rel="stylesheet" href="./css/ux.css" />
 </head>
 <body>
 
@@ -471,7 +472,7 @@
       </div>
 
       <div class="topbar-actions">
-        <button type="button" class="btn btn-accent" onclick="runPriceCheck(true)">&#9654; Run Price Check</button>
+        <button type="button" class="btn btn-accent" onclick="exportCSV()">&#8681; Export CSV</button>
         <button type="button" id="nav-auth-btn" class="staff-login-link" onclick="handleAuthNav()">Staff Login</button>
       </div>
     </header>
@@ -482,8 +483,8 @@
           type="text"
           id="search-input"
           class="search-input"
-          placeholder="Search land project, barangay, or seller..."
-          aria-label="Search land project, barangay, or seller"
+          placeholder="Search project, barangay, or city…"
+          aria-label="Search project, barangay, or city"
           oninput="renderExplorer()"
         />
       </div>
@@ -492,10 +493,17 @@
         <button type="button" class="pill pill-green" data-status="Within Market Range" onclick="setStatusFilter('Within Market Range')">
           &#10003; Within Market Range
         </button>
-        <button type="button" class="pill pill-red" data-status="Potential Malicious Project" onclick="setStatusFilter('Potential Malicious Project')">
+        <button type="button" class="pill pill-red" data-status="Flagged for Review" onclick="setStatusFilter('Flagged for Review')">
           &#9888; Flagged for Review
         </button>
       </div>
+      <label class="sr-only" for="sort-select" style="position:absolute;left:-9999px">Sort projects</label>
+      <select id="sort-select" class="sort-select" onchange="setSort(this.value)">
+        <option value="ratio-desc">Sort: Highest ratio</option>
+        <option value="ratio-asc">Sort: Lowest ratio</option>
+        <option value="declared-desc">Sort: Largest amount</option>
+        <option value="title">Sort: Name A–Z</option>
+      </select>
     </div>
 
     <div class="explorer-body">
@@ -503,7 +511,7 @@
       <aside class="sidebar">
         <div class="sidebar-header">
           <span id="sidebar-count">SHOWING 0 LAND PROJECTS</span>
-          <span id="check-status-pill" class="check-tag">Unchecked</span>
+          <span id="check-status-pill" class="check-tag checked">Checked (0.5× – 2.0×)</span>
         </div>
         <div id="project-list" class="project-list"></div>
       </aside>
@@ -580,7 +588,8 @@
           </div>
 
           <div class="drawer-footer">
-            <button type="button" class="btn btn-accent btn-full" onclick="runPriceCheck(true)">Re-run Price Check</button>
+            <button type="button" class="btn btn-accent" onclick="copyProjectLink()">Copy link</button>
+            <button type="button" class="btn btn-outline" onclick="closeDrawer()">Close</button>
             <p class="drawer-disclaimer">
               Flags indicate declared prices outside the local market range for review, not legal proof of wrongdoing.
             </p>
@@ -771,7 +780,6 @@
   <!-- Leaflet Map, MarkerCluster & App Logic -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-  <script src="./js/map.js"></script>
   <script src="./js/app.js"></script>
   <script>
     function toggleMobileNav() {

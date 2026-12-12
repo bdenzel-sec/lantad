@@ -1,0 +1,86 @@
+[
+  {
+    "id": "PSG-ORD-2025-26",
+    "title": "Parcel Acquisition Covered by TCT (Pasig Ordinance No. 26, s. 2025)",
+    "city": "Pasig City",
+    "barangay": "San Nicolas",
+    "lat": 14.5592,
+    "lng": 121.0806,
+    "area": 822,
+    "marketRate": 14000,
+    "declared": 11508000,
+    "sources": [
+      "https://pasigcity.gov.ph/full-disclosure-portal"
+    ]
+  },
+  {
+    "id": "PSG-ORD-2025-3712",
+    "title": "Just Compensation for 900 sq. m. Parcel (Pasig Ordinance No. 37-12, s. 2025)",
+    "city": "Pasig City",
+    "barangay": "Kapitolyo",
+    "lat": 14.5724,
+    "lng": 121.0598,
+    "area": 900,
+    "marketRate": 18000,
+    "declared": 40500000,
+    "sources": [
+      "https://pasigcity.gov.ph/full-disclosure-portal"
+    ]
+  },
+  {
+    "id": "PSG-RES-2025-ATMT",
+    "title": "Multi-Purpose & Health Facility Lot Acquisition (Brgy. Kalawaan)",
+    "city": "Pasig City",
+    "barangay": "Kalawaan",
+    "lat": 14.5518,
+    "lng": 121.0884,
+    "area": 13787,
+    "marketRate": 12000,
+    "declared": 165444000,
+    "sources": [
+      "https://pasigcity.gov.ph/full-disclosure-portal"
+    ]
+  },
+  {
+    "id": "TEST-QC-001",
+    "title": "[Simulated Audit Case] Drainage Right-of-Way Lot Purchase",
+    "city": "Quezon City",
+    "barangay": "Bagong Silangan",
+    "lat": 14.7042,
+    "lng": 121.1125,
+    "area": 1200,
+    "marketRate": 15000,
+    "declared": 57600000,
+    "sources": [
+      "https://www.coa.gov.ph/reports/annual-audit-reports/"
+    ]
+  },
+  {
+    "id": "TEST-QC-002",
+    "title": "[Simulated Audit Case] Community Multi-Purpose Hall Site",
+    "city": "Quezon City",
+    "barangay": "Commonwealth",
+    "lat": 14.6968,
+    "lng": 121.0844,
+    "area": 850,
+    "marketRate": 22000,
+    "declared": 63580000,
+    "sources": [
+      "https://www.coa.gov.ph/reports/annual-audit-reports/"
+    ]
+  },
+  {
+    "id": "TEST-PSG-003",
+    "title": "[Simulated Audit Case] Low-Valuation Floodway Buffer Lot Transfer",
+    "city": "Pasig City",
+    "barangay": "Pinagbuhatan",
+    "lat": 14.5546,
+    "lng": 121.0972,
+    "area": 2400,
+    "marketRate": 16000,
+    "declared": 11520000,
+    "sources": [
+      "https://www.coa.gov.ph/reports/annual-audit-reports/"
+    ]
+  }
+]
