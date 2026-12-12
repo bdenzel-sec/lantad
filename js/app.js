@@ -9,6 +9,7 @@ const STATE = {
   selectedId: null,
   isLoggedIn: localStorage.getItem(AUTH_KEY) === "true",
   map: null,
+  markersLayer: null,
 };
 
 // Formatters
@@ -215,7 +216,7 @@ function runPriceCheck(notify = false) {
 
   if (STATE.selectedId) {
     const current = STATE.projects.find((p) => p.id === STATE.selectedId);
-    if (current) openDrawer(current, { fly: false });
+    if (current) openDrawer(current);
   }
 
   if (notify) {
@@ -225,41 +226,23 @@ function runPriceCheck(notify = false) {
 }
 
 // =========================================================
-// MAP EXPLORER & DRAWER (Connected to LantadMap)
+// MAP EXPLORER & DRAWER (Standalone Leaflet)
 // =========================================================
 function initMap() {
   if (STATE.map) return;
 
-  if (typeof LantadMap === "undefined") {
-    showToast("Map module (js/map.js) is missing.");
-    return;
-  }
-
-  STATE.map = LantadMap.init({
-    onPinClick(id) {
-      STATE.selectedId = id;
-      highlightSidebarCard(id);
-    },
-    onViewDetails(id) {
-      const p = STATE.projects.find((item) => item.id === id);
-      if (p) openDrawer(p, { fly: false });
-    },
-    onDeselect(id) {
-      if (STATE.selectedId === id) {
-        const drawer = document.getElementById("inspection-drawer");
-        if (drawer && drawer.classList.contains("hidden")) {
-          STATE.selectedId = null;
-          highlightSidebarCard(null);
-        }
-      }
-    },
+  STATE.map = L.map("map", {
+    center: [14.605, 121.085],
+    zoom: 12,
   });
-}
 
-function highlightSidebarCard(id) {
-  document.querySelectorAll(".project-card").forEach((el) => {
-    el.classList.toggle("active", el.dataset.projectId === id);
-  });
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    maxZoom: 19,
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+  }).addTo(STATE.map);
+
+  STATE.markersLayer = L.layerGroup().addTo(STATE.map);
 }
 
 function setCityFilter(city) {
@@ -267,10 +250,7 @@ function setCityFilter(city) {
   document.querySelectorAll(".seg-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.city === city);
   });
-  renderExplorer(false);
-  if (STATE.map) {
-    LantadMap.flyToCity(city === "All" ? null : city);
-  }
+  renderExplorer(true);
 }
 
 function setStatusFilter(status) {
@@ -315,47 +295,60 @@ function renderExplorer(fitBounds = false) {
   countEl.textContent = `SHOWING ${filtered.length} LAND PROJECT${filtered.length === 1 ? "" : "S"}`;
 
   listEl.innerHTML = "";
+  if (STATE.markersLayer) STATE.markersLayer.clearLayers();
 
   if (!filtered.length) {
     listEl.innerHTML = `<div style="padding:16px;color:#1E4E79;font-size:13px;">No matching land projects found.</div>`;
-  } else {
-    filtered.forEach((p) => {
-      const evalRes = evaluateProject(p);
-      const badgeClass = !STATE.isChecked
-        ? "tag-neutral"
-        : evalRes.isNormal
-        ? "tag-green"
-        : "tag-red";
-
-      const card = document.createElement("div");
-      card.className = `project-card ${STATE.selectedId === p.id ? "active" : ""}`;
-      card.dataset.projectId = p.id;
-      card.innerHTML = `
-        <div class="card-top">
-          <span class="mono" style="font-size:11px;opacity:0.7;">${escapeHtml(p.id)}</span>
-          <span class="tag ${badgeClass}">${escapeHtml(evalRes.status)}</span>
-        </div>
-        <h3 style="font-size:14px;margin:4px 0;">${escapeHtml(p.title)}</h3>
-        <div style="font-size:12px;opacity:0.8;">${escapeHtml(p.barangay)}, ${escapeHtml(p.city)}</div>
-        <div class="mono" style="font-size:13px;font-weight:600;margin-top:6px;">${formatPHP(p.declared)}</div>
-      `;
-      card.addEventListener("click", () => openDrawer(p, { fly: true }));
-      listEl.appendChild(card);
-    });
+    return;
   }
 
-  if (STATE.map) {
-    LantadMap.render(filtered, {
-      selectedId: STATE.selectedId,
-      isChecked: STATE.isChecked,
-      evaluate: evaluateProject,
-      fmt: formatPHP,
-      fitBounds,
-    });
+  const bounds = [];
+
+  filtered.forEach((p) => {
+    const evalRes = evaluateProject(p);
+    const badgeClass = !STATE.isChecked
+      ? "tag-neutral"
+      : evalRes.isNormal
+      ? "tag-green"
+      : "tag-red";
+
+    const card = document.createElement("div");
+    card.className = `project-card ${STATE.selectedId === p.id ? "active" : ""}`;
+    card.innerHTML = `
+      <div class="card-top">
+        <span class="mono" style="font-size:11px;opacity:0.7;">${escapeHtml(p.id)}</span>
+        <span class="tag ${badgeClass}">${escapeHtml(evalRes.status)}</span>
+      </div>
+      <h3 style="font-size:14px;margin:4px 0;">${escapeHtml(p.title)}</h3>
+      <div style="font-size:12px;opacity:0.8;">${escapeHtml(p.barangay)}, ${escapeHtml(p.city)}</div>
+      <div class="mono" style="font-size:13px;font-weight:600;margin-top:6px;">${formatPHP(p.declared)}</div>
+    `;
+    card.addEventListener("click", () => openDrawer(p));
+    listEl.appendChild(card);
+
+    if (STATE.map && STATE.markersLayer) {
+      const color = !STATE.isChecked ? "#6BAED6" : evalRes.isNormal ? "#059669" : "#DC2626";
+      const marker = L.circleMarker([p.lat, p.lng], {
+        radius: STATE.selectedId === p.id ? 11 : 8,
+        fillColor: color,
+        color: "#FFFFFF",
+        weight: 2.5,
+        opacity: 1,
+        fillOpacity: 0.92,
+      }).addTo(STATE.markersLayer);
+
+      marker.bindTooltip(`${p.title} (${formatPHP(p.declared)})`, { direction: "top" });
+      marker.on("click", () => openDrawer(p));
+      bounds.push([p.lat, p.lng]);
+    }
+  });
+
+  if (fitBounds && STATE.map && bounds.length) {
+    STATE.map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
   }
 }
 
-function openDrawer(project, { fly = true } = {}) {
+function openDrawer(project) {
   STATE.selectedId = project.id;
   const evalRes = evaluateProject(project);
 
@@ -404,20 +397,17 @@ function openDrawer(project, { fly = true } = {}) {
   }
 
   document.getElementById("inspection-drawer").classList.remove("hidden");
-  highlightSidebarCard(project.id);
 
   if (STATE.map) {
-    LantadMap.select(project.id, { fly, popup: false });
+    STATE.map.flyTo([project.lat, project.lng], Math.max(STATE.map.getZoom(), 14), { duration: 0.6 });
   }
+  renderExplorer(false);
 }
 
 function closeDrawer() {
   STATE.selectedId = null;
   document.getElementById("inspection-drawer").classList.add("hidden");
-  highlightSidebarCard(null);
-  if (STATE.map) {
-    LantadMap.clearSelection();
-  }
+  renderExplorer(false);
 }
 
 // =========================================================
