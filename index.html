@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lantad — Public Land Purchase Price Checker</title>
 
-  <!-- Favicon: Framed L Parcel Mark (#334EAC) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23334EAC'/%3E%3Cpath d='M18 18 V46 H46' fill='none' stroke='%23F9FCFF' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='36,16 48,28 36,40 24,28' fill='none' stroke='%23F9FCFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='28' r='3.5' fill='%2310B981'/%3E%3C/svg%3E" />
+  <!-- Favicon: Framed L Parcel Mark (#3182BD) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%233182BD'/%3E%3Cpath d='M18 18 V46 H46' fill='none' stroke='%23EFF3FF' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='36,16 48,28 36,40 24,28' fill='none' stroke='%23EFF3FF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='36' cy='28' r='3.5' fill='%2310B981'/%3E%3C/svg%3E" />
 
   <!-- Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,13 +32,13 @@
   ========================================================== -->
   <section id="view-welcome" class="view active">
     <!-- Public Navigation -->
-    <header class="topbar welcome-nav">
+    <header class="topbar welcome-nav" id="welcome-topbar">
       <div class="welcome-shell nav-inner">
-        <div class="brand clickable" onclick="showView('welcome')" role="button" tabindex="0" aria-label="Lantad Home">
+        <div class="brand clickable" onclick="scrollToSection('welcome-main')" role="button" tabindex="0" aria-label="Lantad Home">
           <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" rx="15" fill="#334EAC" />
-            <path d="M18 18 V46 H46" fill="none" stroke="#F9FCFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-            <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#F9FCFF" stroke-width="4" stroke-linejoin="round" />
+            <rect width="64" height="64" rx="15" fill="#3182BD" />
+            <path d="M18 18 V46 H46" fill="none" stroke="#EFF3FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+            <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#EFF3FF" stroke-width="4" stroke-linejoin="round" />
             <circle cx="36" cy="28" r="3.5" fill="#10B981" />
           </svg>
           <span class="brand-logo">LANTAD</span>
@@ -60,10 +60,10 @@
         </button>
 
         <nav class="public-nav-menu" id="public-nav-menu" aria-label="Primary Navigation">
-          <a href="#explorer" class="nav-link" onclick="event.preventDefault(); openExplorerWithCity('All');">Explore Map</a>
-          <a href="#how-it-works" class="nav-link">How It Works</a>
-          <a href="#methodology-sources" class="nav-link">Data &amp; Methodology</a>
-          <a href="#about" class="nav-link" onclick="event.preventDefault(); showView('about');">About Us</a>
+          <button type="button" class="nav-link-btn" onclick="openExplorerWithCity('All')">Explore Map</button>
+          <button type="button" class="nav-link-btn" onclick="scrollToSection('how-it-works')">How It Works</button>
+          <button type="button" class="nav-link-btn" onclick="scrollToSection('methodology-sources')">Data &amp; Methodology</button>
+          <button type="button" class="nav-link-btn" onclick="showView('about')">About Us</button>
           <button type="button" class="staff-login-link" onclick="showView('login')">Staff Login</button>
         </nav>
       </div>
@@ -125,7 +125,7 @@
           </div>
         </div>
 
-        <!-- Right Column: Frosted Glass Dataset Summary Card + Inline Transparency Note -->
+        <!-- Right Column: Frosted Glass Dataset Summary Card + High-Contrast Transparency Note -->
         <div class="hero-right-col">
           <aside class="hero-summary-card" aria-labelledby="summary-card-heading">
             <div class="summary-card-head">
@@ -165,11 +165,14 @@
             </div>
           </aside>
 
-          <!-- Transparency Note Directly Under Stats Card -->
-          <p class="hero-inline-note" role="note">
-            <strong>Transparency Note:</strong> A &ldquo;Flagged for Review&rdquo; status indicates a declared price
-            outside the 0.5&times;&ndash;2.0&times; local benchmark range and warrants verification&mdash;not legal proof of wrongdoing.
-          </p>
+          <!-- High-Contrast Transparency Note Directly Under Stats Card -->
+          <div class="hero-inline-note" role="note">
+            <span class="note-badge">TRANSPARENCY NOTE</span>
+            <p>
+              A <strong>&ldquo;Flagged for Review&rdquo;</strong> status indicates a declared price outside the
+              0.5&times;&ndash;2.0&times; local benchmark range and warrants verification&mdash;not legal proof of wrongdoing.
+            </p>
+          </div>
         </div>
       </div>
     </main>
@@ -177,30 +180,37 @@
     <!-- How Lantad Works -->
     <section class="how-band" id="how-it-works" aria-labelledby="how-heading">
       <div class="welcome-shell how-inner">
-        <span class="how-eyebrow" id="how-heading">HOW LANTAD WORKS</span>
+        <div class="section-header-block">
+          <span class="how-eyebrow" id="how-heading">HOW LANTAD WORKS</span>
+          <h2 class="section-heading">Three Simple Steps to Audit Public Land Prices</h2>
+        </div>
+
         <div class="how-grid">
           <article class="how-card">
-            <span class="how-step-badge mono" aria-hidden="true">01</span>
-            <div>
-              <h3>Select a City or Browse All</h3>
-              <p>Explore geolocated public land acquisitions across Quezon City and Pasig City on an interactive map.</p>
+            <div class="how-card-top">
+              <span class="how-step-badge mono" aria-hidden="true">01</span>
+              <span class="how-step-tag">Explore</span>
             </div>
+            <h3>Select a City or Browse All</h3>
+            <p>Explore geolocated public land acquisitions across Quezon City and Pasig City on an interactive map.</p>
           </article>
 
           <article class="how-card">
-            <span class="how-step-badge mono" aria-hidden="true">02</span>
-            <div>
-              <h3>Compare Price Per Sq. Meter</h3>
-              <p>Check each contract&rsquo;s declared &#8369;/sqm against the 0.5&times; &ndash; 2.0&times; local benchmark range (50% to 200% of estimated market rate).</p>
+            <div class="how-card-top">
+              <span class="how-step-badge mono" aria-hidden="true">02</span>
+              <span class="how-step-tag">Benchmark</span>
             </div>
+            <h3>Compare Price Per Sq. Meter</h3>
+            <p>Check each contract&rsquo;s declared &#8369;/sqm against the 0.5&times; &ndash; 2.0&times; local benchmark range (50% to 200% of estimated market rate).</p>
           </article>
 
           <article class="how-card">
-            <span class="how-step-badge mono" aria-hidden="true">03</span>
-            <div>
-              <h3>Inspect Flagged Projects</h3>
-              <p>Click any pin or sidebar card to review price variance, lot size breakdown, and links to public records.</p>
+            <div class="how-card-top">
+              <span class="how-step-badge mono" aria-hidden="true">03</span>
+              <span class="how-step-tag">Verify</span>
             </div>
+            <h3>Inspect Flagged Projects</h3>
+            <p>Click any pin or sidebar card to review price variance, lot size breakdown, and links to public records.</p>
           </article>
         </div>
       </div>
@@ -208,26 +218,45 @@
 
     <!-- Public Credibility Section: Methodology & Data Sources -->
     <section class="methodology-band" id="methodology-sources" aria-labelledby="methodology-heading">
-      <div class="welcome-shell methodology-grid">
-        <article class="method-card">
-          <span class="how-eyebrow" id="methodology-heading">METHODOLOGY</span>
-          <h3>How Prices Are Benchmarked</h3>
-          <p>
-            Lantad divides each contract&rsquo;s total declared purchase price by its documented land area (in square meters)
-            to compute the effective price per square meter. That rate is compared against local BIR zonal valuations
-            and neighborhood market references to highlight statistical outliers for citizen and auditor review.
-          </p>
-        </article>
+      <div class="welcome-shell">
+        <div class="section-header-block">
+          <span class="how-eyebrow" id="methodology-heading">DATA &amp; METHODOLOGY</span>
+          <h2 class="section-heading">How Benchmarks Are Calculated &amp; Verified</h2>
+        </div>
 
-        <article class="method-card">
-          <span class="how-eyebrow">PUBLIC DATA SOURCES</span>
-          <h3>Where the Records Come From</h3>
-          <ul class="method-source-list">
-            <li><strong>PhilGEPS:</strong> Philippine Government Electronic Procurement System award notices</li>
-            <li><strong>BIR Zonal Valuations:</strong> Bureau of Internal Revenue land valuation schedules for QC &amp; Pasig</li>
-            <li><strong>LGU Disclosures &amp; OpenStreetMap:</strong> Public procurement records and PSA/NAMRIA barangay boundaries</li>
-          </ul>
-        </article>
+        <div class="methodology-grid">
+          <article class="method-card">
+            <span class="method-pill">BENCHMARK FORMULA</span>
+            <h3>How Prices Are Benchmarked</h3>
+            <p>
+              Lantad divides each contract&rsquo;s total declared purchase price by its documented land area (in square meters)
+              to compute the effective price per square meter. That rate is compared against local BIR zonal valuations
+              and neighborhood market references to highlight statistical outliers for public review.
+            </p>
+            <div class="formula-box mono">
+              Declared Price &divide; Lot Area (sq m) = Effective &#8369;/sq m
+            </div>
+          </article>
+
+          <article class="method-card">
+            <span class="method-pill">VERIFIED REFERENCES</span>
+            <h3>Where the Records Come From</h3>
+            <ul class="method-source-list">
+              <li>
+                <span class="source-chip mono">PhilGEPS</span>
+                <span>Philippine Government Electronic Procurement System award notices</span>
+              </li>
+              <li>
+                <span class="source-chip mono">BIR Zonal</span>
+                <span>Bureau of Internal Revenue land valuation schedules for QC &amp; Pasig</span>
+              </li>
+              <li>
+                <span class="source-chip mono">LGU &amp; PSA</span>
+                <span>Local procurement disclosures and PSA/NAMRIA barangay boundaries</span>
+              </li>
+            </ul>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -251,9 +280,9 @@
       <div class="welcome-shell nav-inner">
         <div class="brand clickable" onclick="showView('welcome')" role="button" tabindex="0" aria-label="Back to Lantad Home">
           <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" rx="15" fill="#334EAC" />
-            <path d="M18 18 V46 H46" fill="none" stroke="#F9FCFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-            <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#F9FCFF" stroke-width="4" stroke-linejoin="round" />
+            <rect width="64" height="64" rx="15" fill="#3182BD" />
+            <path d="M18 18 V46 H46" fill="none" stroke="#EFF3FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+            <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#EFF3FF" stroke-width="4" stroke-linejoin="round" />
             <circle cx="36" cy="28" r="3.5" fill="#10B981" />
           </svg>
           <span class="brand-logo">LANTAD</span>
@@ -426,9 +455,9 @@
     <header class="topbar">
       <div class="brand clickable" onclick="showView('welcome')" role="button" tabindex="0" aria-label="Back to Lantad Home">
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-          <rect width="64" height="64" rx="15" fill="#334EAC" />
-          <path d="M18 18 V46 H46" fill="none" stroke="#F9FCFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-          <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#F9FCFF" stroke-width="4" stroke-linejoin="round" />
+          <rect width="64" height="64" rx="15" fill="#3182BD" />
+          <path d="M18 18 V46 H46" fill="none" stroke="#EFF3FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#EFF3FF" stroke-width="4" stroke-linejoin="round" />
           <circle cx="36" cy="28" r="3.5" fill="#10B981" />
         </svg>
         <span class="brand-logo">LANTAD</span>
@@ -568,9 +597,9 @@
     <header class="topbar">
       <div class="brand clickable" onclick="showView('welcome')" role="button" tabindex="0" aria-label="Back to Lantad Home">
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-          <rect width="64" height="64" rx="15" fill="#334EAC" />
-          <path d="M18 18 V46 H46" fill="none" stroke="#F9FCFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-          <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#F9FCFF" stroke-width="4" stroke-linejoin="round" />
+          <rect width="64" height="64" rx="15" fill="#3182BD" />
+          <path d="M18 18 V46 H46" fill="none" stroke="#EFF3FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#EFF3FF" stroke-width="4" stroke-linejoin="round" />
           <circle cx="36" cy="28" r="3.5" fill="#10B981" />
         </svg>
         <span class="brand-logo">LANTAD</span>
@@ -618,9 +647,9 @@
     <header class="topbar">
       <div class="brand">
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-          <rect width="64" height="64" rx="15" fill="#334EAC" />
-          <path d="M18 18 V46 H46" fill="none" stroke="#F9FCFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-          <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#F9FCFF" stroke-width="4" stroke-linejoin="round" />
+          <rect width="64" height="64" rx="15" fill="#3182BD" />
+          <path d="M18 18 V46 H46" fill="none" stroke="#EFF3FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          <polygon points="36,16 48,28 36,40 24,28" fill="none" stroke="#EFF3FF" stroke-width="4" stroke-linejoin="round" />
           <circle cx="36" cy="28" r="3.5" fill="#10B981" />
         </svg>
         <span class="brand-logo">LANTAD ADMIN</span>
@@ -751,6 +780,29 @@
       if (!menu || !btn) return;
       const isOpen = menu.classList.toggle('is-open');
       btn.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    function closeMobileNav() {
+      const menu = document.getElementById('public-nav-menu');
+      const btn = document.getElementById('mobile-menu-btn');
+      if (menu) menu.classList.remove('is-open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function scrollToSection(sectionId) {
+      closeMobileNav();
+      const welcomeView = document.getElementById('view-welcome');
+      if (welcomeView && !welcomeView.classList.contains('active') && typeof showView === 'function') {
+        showView('welcome');
+      }
+      requestAnimationFrame(() => {
+        const target = document.getElementById(sectionId);
+        const nav = document.getElementById('welcome-topbar');
+        if (!target || !welcomeView) return;
+        const navHeight = nav ? nav.offsetHeight : 62;
+        const topPos = Math.max(0, target.offsetTop - navHeight);
+        welcomeView.scrollTo({ top: topPos, behavior: 'smooth' });
+      });
     }
   </script>
 </body>
