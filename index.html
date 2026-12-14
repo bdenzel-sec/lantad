@@ -451,7 +451,7 @@
         </div>
       </section>
 
-      <!-- Bottom Band: Full-Width Unified Team Showcase -->
+      <!-- Bottom Band: Full-Width Unified Team Showcase (Synced with Admin Team Editor) -->
       <section class="team-showcase-band" aria-label="Meet the Team">
         <div class="welcome-shell">
           <div class="team-header-row">
@@ -459,13 +459,13 @@
               <span class="team-eyebrow">THE PEOPLE BEHIND LANTAD</span>
               <h2>MEET THE TEAM</h2>
             </div>
-            <p class="team-header-sub">
+            <p id="team-header-sub" class="team-header-sub">
               7 builders collaborating across product design, geospatial development, and public land data verification.
             </p>
           </div>
 
           <!-- Left: Featured Lead Card | Right: Full-Width 3x2 Member Grid -->
-          <div class="team-bento-layout">
+          <div id="team-bento-layout" class="team-bento-layout">
             <!-- Featured Lead Spotlight Card -->
             <article class="member-card member-card-lead" role="button" tabindex="0" data-member="denzel" onclick="openTeamModal('denzel')" aria-label="View full photo and contributions of Denzel Balbin">
               <img src="./team-denzel.jpg" alt="Denzel Balbin" onerror="this.style.display='none'" />
@@ -770,7 +770,7 @@
   </section>
 
   <!-- =========================================================
-       SCREEN 6: ADMIN JSON REPOSITORY
+       SCREEN 6: ADMIN JSON REPOSITORY & TEAM PROFILES MANAGER
   ========================================================== -->
   <section id="view-admin" class="view">
     <header class="topbar">
@@ -782,52 +782,118 @@
           <circle cx="36" cy="28" r="3.5" fill="#10B981" />
         </svg>
         <span class="brand-logo">LANTAD ADMIN</span>
-        <span class="brand-sub">Land Projects (JSON)</span>
+        <span class="brand-sub">Repository &amp; Team Manager</span>
       </div>
       <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost" onclick="showView('about')">View About Us</button>
         <button type="button" class="btn btn-ghost" onclick="showView('explorer')">View Public Map</button>
         <button type="button" class="staff-login-link" onclick="logout()">Log Out</button>
       </div>
     </header>
 
     <main class="admin-main">
-      <div class="admin-header">
-        <div>
-          <h2>Land Purchase Test Dataset (JSON)</h2>
-          <p class="admin-sub">Edits are saved in browser storage for Prototype Mode and sync immediately with the Map Explorer.</p>
+      <!-- Admin Section Switcher -->
+      <div class="admin-tabs" role="tablist" aria-label="Admin management sections">
+        <button
+          type="button"
+          id="admin-tab-projects"
+          class="admin-tab-btn active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="admin-panel-projects"
+          onclick="switchAdminTab('projects')"
+        >
+          Land Projects (JSON)
+        </button>
+        <button
+          type="button"
+          id="admin-tab-team"
+          class="admin-tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="admin-panel-team"
+          onclick="switchAdminTab('team')"
+        >
+          Team Profiles
+        </button>
+      </div>
+
+      <!-- TAB 1: LAND PROJECTS REPOSITORY -->
+      <div id="admin-panel-projects" role="tabpanel" aria-labelledby="admin-tab-projects">
+        <div class="admin-header">
+          <div>
+            <h2>Land Purchase Test Dataset (JSON)</h2>
+            <p class="admin-sub">Edits are saved in browser storage for Prototype Mode and sync immediately with the Map Explorer.</p>
+          </div>
+          <div class="admin-actions">
+            <label class="btn btn-outline file-btn">
+              Import JSON
+              <input type="file" id="import-json-input" accept=".json" onchange="importJSON(event)" hidden />
+            </label>
+            <button type="button" class="btn btn-outline" onclick="exportJSON()">Export JSON</button>
+            <button type="button" class="btn btn-outline" onclick="resetToBaseData()">Reset Base JSON</button>
+            <button type="button" class="btn btn-primary" onclick="openProjectModal()">+ Add Land Project</button>
+          </div>
         </div>
-        <div class="admin-actions">
-          <label class="btn btn-outline file-btn">
-            Import JSON
-            <input type="file" id="import-json-input" accept=".json" onchange="importJSON(event)" hidden />
-          </label>
-          <button type="button" class="btn btn-outline" onclick="exportJSON()">Export JSON</button>
-          <button type="button" class="btn btn-outline" onclick="resetToBaseData()">Reset Base JSON</button>
-          <button type="button" class="btn btn-primary" onclick="openProjectModal()">+ Add Land Project</button>
+
+        <div class="admin-banner">
+          <span>Verify all Quezon City &amp; Pasig records against the 0.5&times; &ndash; 2.0&times; market threshold:</span>
+          <button type="button" class="btn btn-accent" onclick="runPriceCheck(true)">&#9654; Run End-to-End Price Check on All Records</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Project Name</th>
+                <th>City</th>
+                <th class="num">Area (sq m)</th>
+                <th class="num">Market Value</th>
+                <th class="num">Declared Price</th>
+                <th>System Flag</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body"></tbody>
+          </table>
         </div>
       </div>
 
-      <div class="admin-banner">
-        <span>Verify all Quezon City &amp; Pasig records against the 0.5&times; &ndash; 2.0&times; market threshold:</span>
-        <button type="button" class="btn btn-accent" onclick="runPriceCheck(true)">&#9654; Run End-to-End Price Check on All Records</button>
-      </div>
+      <!-- TAB 2: TEAM PROFILES EDITOR -->
+      <div id="admin-panel-team" class="hidden" role="tabpanel" aria-labelledby="admin-tab-team">
+        <div class="admin-header">
+          <div>
+            <h2>Team Member Profiles &amp; Contributions</h2>
+            <p class="admin-sub">Edits are saved in browser storage and sync immediately with the About Us page and member spotlight modal.</p>
+          </div>
+          <div class="admin-actions">
+            <label class="btn btn-outline file-btn">
+              Import Team JSON
+              <input type="file" id="import-team-input" accept=".json" onchange="importTeamJSON(event)" hidden />
+            </label>
+            <button type="button" class="btn btn-outline" onclick="exportTeamJSON()">Export Team JSON</button>
+            <button type="button" class="btn btn-outline" onclick="resetTeamToDefaults()">Reset Default Team</button>
+            <button type="button" class="btn btn-primary" onclick="openTeamEditModal()">+ Add Team Member</button>
+          </div>
+        </div>
 
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Project Name</th>
-              <th>City</th>
-              <th class="num">Area (sq m)</th>
-              <th class="num">Market Value</th>
-              <th class="num">Declared Price</th>
-              <th>System Flag</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="admin-table-body"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Role</th>
+                <th>Badge</th>
+                <th>Photo Source</th>
+                <th>Contributions</th>
+                <th>Order</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-team-table-body"></tbody>
+          </table>
+        </div>
       </div>
     </main>
   </section>
@@ -908,6 +974,76 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" onclick="closeProjectModal()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: ADD / EDIT TEAM MEMBER PROFILE (ADMIN)
+  ========================================================== -->
+  <div id="team-edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="team-edit-modal-title" onclick="if (event.target === this) closeTeamEditModal()">
+    <div class="modal-card team-edit-modal-card">
+      <div class="modal-header">
+        <h3 id="team-edit-modal-title">Edit Team Member Profile</h3>
+        <button type="button" class="icon-btn" onclick="closeTeamEditModal()" aria-label="Close team profile modal">&times;</button>
+      </div>
+      <form id="team-member-form" onsubmit="saveTeamMemberForm(event)">
+        <input type="hidden" id="team-form-key" />
+
+        <!-- Live Portrait & Monogram Preview -->
+        <div class="team-edit-preview-row">
+          <div class="team-edit-preview-box">
+            <img id="team-form-preview-img" src="" alt="Member portrait preview" />
+            <span id="team-form-preview-fallback" aria-hidden="true">DB</span>
+          </div>
+          <div class="team-edit-preview-meta">
+            <strong id="team-form-preview-name">Team Member</strong>
+            <span id="team-form-preview-role">Role</span>
+            <label class="btn btn-outline btn-sm file-btn" style="margin-top:6px;width:fit-content;">
+              Upload New Photo
+              <input type="file" id="team-form-file" accept="image/*" onchange="handleTeamPhotoUpload(event)" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="team-form-name">Full Name</label>
+            <input type="text" id="team-form-name" placeholder="e.g., Denzel Balbin" oninput="updateTeamFormPreview()" required />
+          </div>
+          <div class="form-group">
+            <label for="team-form-role">Role / Title</label>
+            <input type="text" id="team-form-role" placeholder="e.g., Project Manager | UI/UX" oninput="updateTeamFormPreview()" required />
+          </div>
+          <div class="form-group">
+            <label for="team-form-badge">Spotlight Badge</label>
+            <select id="team-form-badge">
+              <option value="CORE TEAM">CORE TEAM</option>
+              <option value="TEAM LEAD">TEAM LEAD (Featured Spotlight Card)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="team-form-initials">Monogram Initials</label>
+            <input type="text" id="team-form-initials" maxlength="3" placeholder="e.g., DB" oninput="updateTeamFormPreview()" />
+          </div>
+          <div class="form-group span-2">
+            <label for="team-form-photo">Photo Path or Image URL</label>
+            <input type="text" id="team-form-photo" placeholder="./team-denzel.jpg or https://..." oninput="updateTeamFormPreview()" />
+          </div>
+          <div class="form-group span-2">
+            <label for="team-form-summary">Short Bio / Summary</label>
+            <textarea id="team-form-summary" rows="3" placeholder="Brief summary of responsibilities on Lantad..." required></textarea>
+          </div>
+          <div class="form-group span-2">
+            <label for="team-form-contributions">Key Contributions (one bullet per line)</label>
+            <textarea id="team-form-contributions" rows="5" placeholder="Enter each contribution on a new line..." required></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeTeamEditModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Profile</button>
         </div>
       </form>
     </div>
