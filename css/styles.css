@@ -996,11 +996,13 @@ select:focus-visible,
 .team-members-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 235px);
   gap: 16px;
 }
 
 .member-card {
   position: relative;
+  height: 100%;
   min-height: 235px;
   border-radius: 14px;
   overflow: hidden;
@@ -1013,6 +1015,7 @@ select:focus-visible,
 }
 
 .member-card-lead {
+  height: auto;
   min-height: 100%;
   border-color: var(--palette-sky-pale);
   box-shadow:
@@ -1042,12 +1045,13 @@ select:focus-visible,
 }
 
 .member-card img {
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 2;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: center 20%;
   display: block;
 }
 
@@ -1416,7 +1420,8 @@ select:focus-visible,
   }
 
   .member-card-lead {
-    min-height: 280px;
+    height: 300px;
+    min-height: 300px;
   }
 }
 
@@ -1484,7 +1489,12 @@ select:focus-visible,
 
   .team-members-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, 210px);
     gap: 12px;
+  }
+
+  .member-card {
+    min-height: 210px;
   }
 }
 
