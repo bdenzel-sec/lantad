@@ -72,7 +72,7 @@ body,
 .icon-btn{ width:36px; height:36px; display:inline-grid; place-items:center; }
 
 /* Focus: visible, consistent, never clipped */
-:where(button,a,input,select,[role="button"],[tabindex]):focus-visible{
+:where(button,a,input,select,textarea,[role="button"],[tabindex]):focus-visible{
   outline:3px solid var(--focus-ring); outline-offset:2px; border-radius:8px;
 }
 :where(button,[role="button"]){ -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
@@ -771,4 +771,155 @@ body,
   .team-modal-info {
     padding: 20px;
   }
+}
+
+/* =========================================================
+   ADMIN TEAM PROFILES EDITOR & TABS
+========================================================= */
+.admin-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px;
+  margin-bottom: 20px;
+  background: var(--palette-ice);
+  border: 1px solid var(--palette-sky-pale);
+  border-radius: 9999px;
+}
+
+.admin-tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--palette-cobalt);
+  font: 600 13.5px/1.2 'Inter', sans-serif;
+  padding: 9px 18px;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background 0.16s var(--ease), color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+
+.admin-tab-btn:hover {
+  background: rgba(107, 174, 214, 0.22);
+}
+
+.admin-tab-btn.active {
+  background: var(--palette-cobalt);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-1);
+}
+
+.admin-member-cell {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.admin-team-avatar {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(155deg, var(--palette-blue) 0%, var(--palette-cobalt) 100%);
+  border: 1px solid var(--palette-sky-pale);
+  display: grid;
+  place-items: center;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-team-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.admin-order-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.admin-order-btns .btn {
+  min-width: 30px;
+  padding: 4px 8px;
+}
+
+.team-edit-modal-card {
+  max-width: 620px;
+}
+
+.team-edit-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  background: var(--palette-ice);
+  border: 1px solid var(--palette-sky-pale);
+  border-radius: 12px;
+}
+
+.team-edit-preview-box {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(155deg, var(--palette-blue) 0%, var(--palette-cobalt) 100%);
+  border: 1.5px solid var(--palette-sky);
+  display: grid;
+  place-items: center;
+  color: #FFFFFF;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.team-edit-preview-box img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.team-edit-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.team-edit-preview-meta strong {
+  font-size: 15px;
+  color: var(--palette-cobalt);
+}
+
+.team-edit-preview-meta span {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.form-group textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--palette-sky-pale);
+  border-radius: 8px;
+  background: var(--palette-ice);
+  color: var(--palette-cobalt);
+  font-size: 14px;
+  font-family: inherit;
+  line-height: 1.48;
+  resize: vertical;
+}
+
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--palette-blue);
+  box-shadow: 0 0 0 3px rgba(107, 174, 214, 0.35);
 }
