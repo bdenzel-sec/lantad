@@ -1,5 +1,5 @@
 /* =========================================================
-   LANTAD – UX LAYER (loads after styles.css / map.css)
+   LANTAD – UX LAYER (loads after styles.css)
    Buttons, focus, cards, drawer, empty state, mobile & QA fixes.
 ========================================================= */
 :root{
@@ -132,6 +132,8 @@ body,
   overflow: hidden;
   border: 1px solid var(--palette-sky-pale);
   background: var(--palette-ice);
+  margin: 0;
+  flex-shrink: 0;
 }
 
 .drawer-photo-wrap img {
@@ -354,6 +356,41 @@ body,
   box-shadow: var(--shadow-2);
 }
 
+/* ---------- Floating Map Quick-Zoom Controls ---------- */
+.map-quick-controls {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--palette-sky-pale);
+  border-radius: 9999px;
+  padding: 5px 8px;
+  box-shadow: 0 6px 20px rgba(8, 81, 156, 0.16);
+}
+.map-quick-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--palette-cobalt);
+  font: 600 12px/1.2 'Inter', sans-serif;
+  padding: 6px 10px;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background .15s var(--ease), color .15s var(--ease);
+}
+.map-quick-btn:hover {
+  background: var(--palette-ice);
+  border-color: var(--palette-sky-pale);
+}
+.map-quick-btn:active {
+  background: var(--palette-cobalt);
+  color: #FFFFFF;
+}
+
 /* ---------- Interactive Public Price Simulator ---------- */
 .simulator-band {
   padding: clamp(28px, 4.5vh, 48px) 0;
@@ -501,5 +538,15 @@ body,
   }
   .sim-metrics-grid {
     grid-template-columns: 1fr;
+  }
+  .map-quick-controls {
+    top: 10px;
+    right: 10px;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .map-quick-btn {
+    padding: 5px 8px;
+    font-size: 11px;
   }
 }
