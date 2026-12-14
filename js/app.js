@@ -1,8 +1,118 @@
 const STORAGE_KEY = "lantad_projects_v1";
+const TEAM_STORAGE_KEY = "lantad_team_v1";
 const AUTH_KEY = "lantad_auth_v1";
+
+const DEFAULT_TEAM_MEMBERS = [
+  {
+    key: "denzel",
+    name: "Denzel Balbin",
+    role: "Project Manager | UI/UX",
+    badge: "TEAM LEAD",
+    initials: "DB",
+    photo: "./team-denzel.jpg",
+    summary:
+      "Leads product direction, interface architecture, and end-to-end visual design for the Lantad Land Purchase Price Checker.",
+    contributions: [
+      "Directed overall project roadmap, task delegation, and milestone reviews across the 7-member team.",
+      "Designed the 5-color monochromatic civic palette, frosted-glass hero layout, and responsive typography system.",
+      "Architected the interactive Public Price Benchmark Simulator and slide-over parcel inspection drawer.",
+    ],
+  },
+  {
+    key: "jomari",
+    name: "Jomari Academia",
+    role: "Map Integration",
+    badge: "CORE TEAM",
+    initials: "JA",
+    photo: "./team-jomari.jpg",
+    summary:
+      "Engineered the interactive geospatial map canvas and pin synchronization for Quezon City and Pasig City land records.",
+    contributions: [
+      "Integrated Leaflet.js with OpenStreetMap layers for zero-key geospatial parcel visualization.",
+      "Built color-coded benchmark markers, automatic bounding-box framing, and quick QC/Pasig camera controls.",
+      "Connected sidebar project cards with two-way map pin highlighting and rich site-photo hover tooltips.",
+    ],
+  },
+  {
+    key: "tristan",
+    name: "Tristan Aragon",
+    role: "Member",
+    badge: "CORE TEAM",
+    initials: "TA",
+    photo: "./team-tristan.jpg",
+    summary:
+      "Supported frontend component styling, cross-device layout verification, and prototype usability checks.",
+    contributions: [
+      "Tested responsive grid behavior across desktop, tablet, and mobile viewports.",
+      "Assisted in reviewing navigation flows between the Landing Page, About Us view, and Map Explorer.",
+      "Contributed feedback during team design iterations to keep civic metrics clear for first-time visitors.",
+    ],
+  },
+  {
+    key: "dimart",
+    name: "Dimart Cebuano",
+    role: "Backend Developer",
+    badge: "CORE TEAM",
+    initials: "DC",
+    photo: "./team-dimart.jpg",
+    summary:
+      "Developed the data normalization pipeline, automated benchmark calculation engine, and Admin JSON repository.",
+    contributions: [
+      "Implemented the automated 0.5× – 2.0× market-value threshold check and per-square-meter variance math.",
+      "Built full CRUD management, browser storage persistence, and JSON/CSV import-export utilities for staff.",
+      "Engineered multi-criteria search, status filtering, sorting, and direct shareable project deep links.",
+    ],
+  },
+  {
+    key: "zhereline",
+    name: "Zhereline Manalo",
+    role: "Documentation & Quality Assurance",
+    badge: "CORE TEAM",
+    initials: "ZM",
+    photo: "./team-zhereline.jpg",
+    summary:
+      "Led project documentation, transparency disclosures, and end-to-end quality assurance across all prototype screens.",
+    contributions: [
+      "Authored project documentation, methodology explanations, and public audit disclaimers.",
+      "Executed QA test cases on benchmark flagging thresholds, login validation, and admin form inputs.",
+      "Verified WCAG AA color contrast, keyboard focus rings, and screen-reader labels across views.",
+    ],
+  },
+  {
+    key: "brayden",
+    name: "Brayden Naral",
+    role: "Data Gatherer",
+    badge: "CORE TEAM",
+    initials: "BN",
+    photo: "./team-brayden.jpg",
+    summary:
+      "Compiled and structured public land-acquisition ordinances, parcel measurements, and benchmark rates.",
+    contributions: [
+      "Gathered municipal ordinance records, lot areas, and declared contract amounts for Pasig City and Quezon City.",
+      "Researched neighborhood zonal/market rates per square meter and verified barangay GPS coordinates.",
+      "Curated site reference photos and official government full-disclosure portal links.",
+    ],
+  },
+  {
+    key: "gian",
+    name: "Gian Parilla",
+    role: "Member",
+    badge: "CORE TEAM",
+    initials: "GP",
+    photo: "./team-gian.jpg",
+    summary:
+      "Assisted with municipal procurement research, barangay location verification, and prototype review.",
+    contributions: [
+      "Supported data cross-checking for barangay names, parcel descriptions, and reference sources.",
+      "Participated in end-to-end prototype walkthroughs to verify map pin accuracy and card details.",
+      "Assisted with presentation preparation and final deployment readiness checks.",
+    ],
+  },
+];
 
 const STATE = {
   projects: [],
+  team: [],
   isChecked: true,
   sort: "ratio-desc",
   cityFilter: "All",
@@ -137,6 +247,70 @@ function saveToStorage() {
 }
 
 // =========================================================
+// TEAM DATA PERSISTENCE & NORMALIZATION
+// =========================================================
+function computeInitials(name) {
+  const parts = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length) return "TM";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function normalizeTeamMember(raw, index) {
+  const name = String(raw.name ?? `Team Member ${index + 1}`).trim();
+  const badge = raw.badge === "TEAM LEAD" ? "TEAM LEAD" : "CORE TEAM";
+  const contributions = Array.isArray(raw.contributions)
+    ? raw.contributions.map((c) => String(c).trim()).filter(Boolean)
+    : typeof raw.contributions === "string"
+    ? raw.contributions.split("\n").map((c) => c.trim()).filter(Boolean)
+    : ["Contributed to the Lantad civic transparency prototype."];
+
+  return {
+    key: String(raw.key ?? `member-${index + 1}`),
+    name,
+    role: String(raw.role ?? "Member").trim(),
+    badge,
+    initials: String(raw.initials ?? computeInitials(name)).trim().toUpperCase().slice(0, 3) || "TM",
+    photo: typeof raw.photo === "string" ? raw.photo.trim() : "",
+    summary: String(raw.summary ?? "").trim(),
+    contributions: contributions.length ? contributions : ["Contributed to the Lantad civic transparency prototype."],
+  };
+}
+
+function cloneDefaultTeam() {
+  return DEFAULT_TEAM_MEMBERS.map((m, idx) => normalizeTeamMember(m, idx));
+}
+
+function loadTeamData() {
+  const saved = localStorage.getItem(TEAM_STORAGE_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length) {
+        STATE.team = parsed.map(normalizeTeamMember);
+        return;
+      }
+    } catch {
+      localStorage.removeItem(TEAM_STORAGE_KEY);
+    }
+  }
+  STATE.team = cloneDefaultTeam();
+}
+
+function saveTeamToStorage() {
+  try {
+    localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(STATE.team));
+    return true;
+  } catch {
+    showToast("Storage limit reached — try a smaller photo or image URL");
+    return false;
+  }
+}
+
+// =========================================================
 // NAVIGATION & AUTH
 // =========================================================
 function showView(viewName) {
@@ -152,6 +326,8 @@ function showView(viewName) {
 
   if (viewName === "welcome") {
     updateWelcomeKPIs(false);
+  } else if (viewName === "about") {
+    renderTeamShowcase();
   } else if (viewName === "explorer") {
     initMap();
     setTimeout(() => {
@@ -160,6 +336,7 @@ function showView(viewName) {
     }, 60);
   } else if (viewName === "admin") {
     renderAdminTable();
+    renderAdminTeamTable();
   }
 }
 
@@ -654,7 +831,6 @@ function openDrawer(project) {
   document.getElementById("drawer-city").textContent = project.city;
   document.getElementById("drawer-title").textContent = project.title;
 
-  // Populate site photo banner (accessible on both mobile tap and desktop click)
   const photoEl = document.getElementById("drawer-photo");
   const captionEl = document.getElementById("drawer-photo-caption");
   if (photoEl && captionEl) {
@@ -725,8 +901,29 @@ function closeDrawer() {
 }
 
 // =========================================================
-// ADMIN JSON REPOSITORY & MODAL (WITH BARANGAY AUTO-FILL)
+// ADMIN TABS & LAND PROJECTS JSON REPOSITORY
 // =========================================================
+function switchAdminTab(tab) {
+  const isProjects = tab === "projects";
+  const tabProj = document.getElementById("admin-tab-projects");
+  const tabTeam = document.getElementById("admin-tab-team");
+  const panelProj = document.getElementById("admin-panel-projects");
+  const panelTeam = document.getElementById("admin-panel-team");
+
+  if (tabProj) {
+    tabProj.classList.toggle("active", isProjects);
+    tabProj.setAttribute("aria-selected", String(isProjects));
+  }
+  if (tabTeam) {
+    tabTeam.classList.toggle("active", !isProjects);
+    tabTeam.setAttribute("aria-selected", String(!isProjects));
+  }
+  if (panelProj) panelProj.classList.toggle("hidden", !isProjects);
+  if (panelTeam) panelTeam.classList.toggle("hidden", isProjects);
+
+  if (!isProjects) renderAdminTeamTable();
+}
+
 const ADMIN_BARANGAY_PRESETS = {
   "psg-san-nicolas": { city: "Pasig City", barangay: "San Nicolas", lat: 14.5592, lng: 121.0806, marketRate: 14000 },
   "psg-kapitolyo": { city: "Pasig City", barangay: "Kapitolyo", lat: 14.5724, lng: 121.0598, marketRate: 18000 },
@@ -767,8 +964,10 @@ function renderAdminTable() {
           <td class="num mono">${formatPHP(p.declared)}</td>
           <td><span class="tag ${flagClass}">${flagLabel} (${evalRes.ratio.toFixed(2)}×)</span></td>
           <td>
-            <button class="btn btn-outline btn-sm" data-id="${escapeHtml(p.id)}" onclick="openProjectModal(this.dataset.id)">Edit</button>
-            <button class="btn btn-danger btn-sm" data-id="${escapeHtml(p.id)}" onclick="deleteProject(this.dataset.id)">Delete</button>
+            <div class="table-actions">
+              <button type="button" class="btn btn-outline btn-sm" data-id="${escapeHtml(p.id)}" onclick="openProjectModal(this.dataset.id)">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" data-id="${escapeHtml(p.id)}" onclick="deleteProject(this.dataset.id)">Delete</button>
+            </div>
           </td>
         </tr>
       `;
@@ -921,7 +1120,436 @@ async function resetToBaseData() {
 }
 
 // =========================================================
-// INITIALIZATION
+// ADMIN TEAM PROFILES MANAGER (CRUD, PHOTO UPLOAD & SYNC)
+// =========================================================
+function renderAdminTeamTable() {
+  const tbody = document.getElementById("admin-team-table-body");
+  if (!tbody) return;
+
+  tbody.innerHTML = STATE.team
+    .map((m, idx) => {
+      const isLead = m.badge === "TEAM LEAD";
+      const photoLabel = !m.photo
+        ? "Initials only"
+        : m.photo.startsWith("data:")
+        ? "Uploaded Photo"
+        : m.photo;
+
+      return `
+        <tr>
+          <td>
+            <div class="admin-member-cell">
+              <div class="admin-team-avatar">
+                <span>${escapeHtml(m.initials)}</span>
+                ${
+                  m.photo
+                    ? `<img src="${escapeHtml(m.photo)}" alt="${escapeHtml(m.name)}" onerror="this.style.display='none'" />`
+                    : ""
+                }
+              </div>
+              <div>
+                <strong>${escapeHtml(m.name)}</strong>
+                <div class="mono" style="font-size:11.5px;color:#3A528C;">${escapeHtml(m.initials)}</div>
+              </div>
+            </div>
+          </td>
+          <td>${escapeHtml(m.role)}</td>
+          <td><span class="tag ${isLead ? "tag-green" : "tag-blue"}">${escapeHtml(m.badge)}</span></td>
+          <td class="mono" style="font-size:12px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(photoLabel)}">
+            ${escapeHtml(photoLabel)}
+          </td>
+          <td class="mono">${m.contributions.length} item${m.contributions.length === 1 ? "" : "s"}</td>
+          <td>
+            <div class="admin-order-btns">
+              <button type="button" class="btn btn-outline btn-xs" onclick="moveTeamMember('${escapeHtml(m.key)}', -1)" ${idx === 0 ? "disabled" : ""} title="Move up">&uarr;</button>
+              <button type="button" class="btn btn-outline btn-xs" onclick="moveTeamMember('${escapeHtml(m.key)}', 1)" ${idx === STATE.team.length - 1 ? "disabled" : ""} title="Move down">&darr;</button>
+            </div>
+          </td>
+          <td>
+            <div class="table-actions">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openTeamEditModal('${escapeHtml(m.key)}')">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteTeamMember('${escapeHtml(m.key)}')">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+function openTeamEditModal(memberKey = null) {
+  const modal = document.getElementById("team-edit-modal");
+  const titleEl = document.getElementById("team-edit-modal-title");
+  const form = document.getElementById("team-member-form");
+  if (!modal || !form) return;
+
+  form.reset();
+
+  if (memberKey) {
+    const m = STATE.team.find((item) => item.key === memberKey);
+    if (!m) return;
+    titleEl.textContent = `Edit Profile — ${m.name}`;
+    document.getElementById("team-form-key").value = m.key;
+    document.getElementById("team-form-name").value = m.name;
+    document.getElementById("team-form-role").value = m.role;
+    document.getElementById("team-form-badge").value = m.badge;
+    document.getElementById("team-form-initials").value = m.initials;
+    document.getElementById("team-form-photo").value = m.photo || "";
+    document.getElementById("team-form-summary").value = m.summary || "";
+    document.getElementById("team-form-contributions").value = (m.contributions || []).join("\n");
+  } else {
+    titleEl.textContent = "Add Team Member";
+    document.getElementById("team-form-key").value = "";
+    document.getElementById("team-form-badge").value = "CORE TEAM";
+    document.getElementById("team-form-initials").value = "";
+    document.getElementById("team-form-photo").value = "";
+  }
+
+  updateTeamFormPreview();
+  modal.classList.remove("hidden");
+}
+
+function closeTeamEditModal() {
+  const modal = document.getElementById("team-edit-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function updateTeamFormPreview() {
+  const nameVal = (document.getElementById("team-form-name")?.value || "").trim() || "Team Member";
+  const roleVal = (document.getElementById("team-form-role")?.value || "").trim() || "Role";
+  const initialsInput = (document.getElementById("team-form-initials")?.value || "").trim();
+  const initials = (initialsInput || computeInitials(nameVal)).toUpperCase().slice(0, 3);
+  const photoVal = (document.getElementById("team-form-photo")?.value || "").trim();
+
+  const imgEl = document.getElementById("team-form-preview-img");
+  const fbEl = document.getElementById("team-form-preview-fallback");
+  const nameEl = document.getElementById("team-form-preview-name");
+  const roleEl = document.getElementById("team-form-preview-role");
+
+  if (fbEl) fbEl.textContent = initials;
+  if (nameEl) nameEl.textContent = nameVal;
+  if (roleEl) roleEl.textContent = roleVal;
+
+  if (imgEl) {
+    if (photoVal) {
+      imgEl.style.display = "block";
+      imgEl.onerror = () => {
+        imgEl.style.display = "none";
+      };
+      imgEl.src = photoVal;
+    } else {
+      imgEl.style.display = "none";
+      imgEl.removeAttribute("src");
+    }
+  }
+}
+
+function handleTeamPhotoUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 720;
+      let width = img.width;
+      let height = img.height;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+      document.getElementById("team-form-photo").value = dataUrl;
+      updateTeamFormPreview();
+      showToast("Photo loaded — click Save Profile to apply");
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = "";
+}
+
+function saveTeamMemberForm(event) {
+  event.preventDefault();
+  const existingKey = document.getElementById("team-form-key").value;
+  const name = document.getElementById("team-form-name").value.trim();
+  const role = document.getElementById("team-form-role").value.trim();
+  const badge = document.getElementById("team-form-badge").value;
+  const initialsRaw = document.getElementById("team-form-initials").value.trim();
+  const photo = document.getElementById("team-form-photo").value.trim();
+  const summary = document.getElementById("team-form-summary").value.trim();
+  const contributions = document
+    .getElementById("team-form-contributions")
+    .value.split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const memberObj = normalizeTeamMember(
+    {
+      key: existingKey || `member-${Date.now().toString(36)}`,
+      name,
+      role,
+      badge,
+      initials: initialsRaw || computeInitials(name),
+      photo,
+      summary,
+      contributions,
+    },
+    STATE.team.length
+  );
+
+  // If marked TEAM LEAD, ensure only one featured lead sits at the spotlight slot
+  if (memberObj.badge === "TEAM LEAD") {
+    STATE.team.forEach((m) => {
+      if (m.key !== memberObj.key && m.badge === "TEAM LEAD") {
+        m.badge = "CORE TEAM";
+      }
+    });
+  }
+
+  if (existingKey) {
+    const idx = STATE.team.findIndex((m) => m.key === existingKey);
+    if (idx !== -1) {
+      STATE.team[idx] = memberObj;
+      if (memberObj.badge === "TEAM LEAD" && idx !== 0) {
+        STATE.team.splice(idx, 1);
+        STATE.team.unshift(memberObj);
+      }
+    }
+    showToast(`Updated ${memberObj.name}'s profile`);
+  } else {
+    if (memberObj.badge === "TEAM LEAD") {
+      STATE.team.unshift(memberObj);
+    } else {
+      STATE.team.push(memberObj);
+    }
+    showToast(`Added ${memberObj.name} to the team`);
+  }
+
+  saveTeamToStorage();
+  closeTeamEditModal();
+  renderAdminTeamTable();
+  renderTeamShowcase();
+  renderTeamModal();
+}
+
+function moveTeamMember(key, delta) {
+  const idx = STATE.team.findIndex((m) => m.key === key);
+  const nextIdx = idx + delta;
+  if (idx === -1 || nextIdx < 0 || nextIdx >= STATE.team.length) return;
+  const [moved] = STATE.team.splice(idx, 1);
+  STATE.team.splice(nextIdx, 0, moved);
+  saveTeamToStorage();
+  renderAdminTeamTable();
+  renderTeamShowcase();
+}
+
+function deleteTeamMember(key) {
+  if (STATE.team.length <= 1) {
+    showToast("At least one team member must remain");
+    return;
+  }
+  const target = STATE.team.find((m) => m.key === key);
+  if (!target) return;
+  if (!confirm(`Remove ${target.name} from the team showcase?`)) return;
+
+  STATE.team = STATE.team.filter((m) => m.key !== key);
+  saveTeamToStorage();
+  renderAdminTeamTable();
+  renderTeamShowcase();
+  showToast(`Removed ${target.name}`);
+}
+
+function exportTeamJSON() {
+  const blob = new Blob([JSON.stringify(STATE.team, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "lantad_team.json";
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Exported lantad_team.json");
+}
+
+function importTeamJSON(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const list = Array.isArray(parsed) ? parsed : parsed.team || parsed.members || [];
+      if (!list.length) throw new Error("No team records found");
+      STATE.team = list.map(normalizeTeamMember);
+      saveTeamToStorage();
+      renderAdminTeamTable();
+      renderTeamShowcase();
+      showToast(`Imported ${STATE.team.length} team member(s)`);
+    } catch {
+      showToast("Invalid Team JSON file");
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = "";
+}
+
+function resetTeamToDefaults() {
+  localStorage.removeItem(TEAM_STORAGE_KEY);
+  STATE.team = cloneDefaultTeam();
+  renderAdminTeamTable();
+  renderTeamShowcase();
+  showToast("Reset to default 7 team profiles");
+}
+
+// =========================================================
+// DYNAMIC ABOUT US SHOWCASE & LIGHTBOX MODAL
+// =========================================================
+function bindTeamCardKeys() {
+  document.querySelectorAll('.member-card[role="button"]').forEach((card) => {
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openTeamModal(card.dataset.member);
+      }
+    });
+  });
+}
+
+function renderTeamShowcase() {
+  const container = document.getElementById("team-bento-layout");
+  const subEl = document.getElementById("team-header-sub");
+  if (subEl) {
+    subEl.textContent = `${STATE.team.length} builder${STATE.team.length === 1 ? "" : "s"} collaborating across product design, geospatial development, and public land data verification.`;
+  }
+  if (!container || !STATE.team.length) return;
+
+  const leadIndex = STATE.team.findIndex((m) => m.badge === "TEAM LEAD");
+  const spotlightIdx = leadIndex !== -1 ? leadIndex : 0;
+  const lead = STATE.team[spotlightIdx];
+  const others = STATE.team.filter((_, idx) => idx !== spotlightIdx);
+
+  const leadImgHtml = lead.photo
+    ? `<img src="${escapeHtml(lead.photo)}" alt="${escapeHtml(lead.name)}" onerror="this.style.display='none'" />`
+    : "";
+
+  const othersHtml = others
+    .map((m) => {
+      const imgTag = m.photo
+        ? `<img src="${escapeHtml(m.photo)}" alt="${escapeHtml(m.name)}" onerror="this.style.display='none'" />`
+        : "";
+      return `
+        <article class="member-card" role="button" tabindex="0" data-member="${escapeHtml(m.key)}" onclick="openTeamModal('${escapeHtml(m.key)}')" aria-label="View full photo and contributions of ${escapeHtml(m.name)}">
+          ${imgTag}
+          <div class="member-fallback" aria-hidden="true">${escapeHtml(m.initials)}</div>
+          <span class="member-inspect-pill" aria-hidden="true">View profile</span>
+          <div class="member-overlay">
+            <h3>${escapeHtml(m.name)}</h3>
+            <span class="member-role">${escapeHtml(m.role)}</span>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+
+  container.innerHTML = `
+    <article class="member-card member-card-lead" role="button" tabindex="0" data-member="${escapeHtml(lead.key)}" onclick="openTeamModal('${escapeHtml(lead.key)}')" aria-label="View full photo and contributions of ${escapeHtml(lead.name)}">
+      ${leadImgHtml}
+      <div class="member-fallback" aria-hidden="true">${escapeHtml(lead.initials)}</div>
+      <span class="lead-corner-badge">${escapeHtml(lead.badge)}</span>
+      <span class="member-inspect-pill" aria-hidden="true">View profile</span>
+      <div class="member-overlay">
+        <h3>${escapeHtml(lead.name)}</h3>
+        <span class="member-role">${escapeHtml(lead.role)}</span>
+        <p class="lead-bio">${escapeHtml(lead.summary)}</p>
+      </div>
+    </article>
+    <div class="team-members-grid">
+      ${othersHtml}
+    </div>
+  `;
+
+  bindTeamCardKeys();
+}
+
+let activeTeamIndex = 0;
+
+function openTeamModal(memberKey) {
+  const idx = STATE.team.findIndex((m) => m.key === memberKey);
+  if (idx === -1) return;
+  activeTeamIndex = idx;
+  renderTeamModal();
+  const modal = document.getElementById("team-modal");
+  if (modal) modal.classList.remove("hidden");
+}
+
+function closeTeamModal() {
+  const modal = document.getElementById("team-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function stepTeamModal(delta) {
+  if (!STATE.team.length) return;
+  activeTeamIndex = (activeTeamIndex + delta + STATE.team.length) % STATE.team.length;
+  renderTeamModal();
+}
+
+function renderTeamModal() {
+  if (!STATE.team.length) return;
+  if (activeTeamIndex >= STATE.team.length) activeTeamIndex = 0;
+  const member = STATE.team[activeTeamIndex];
+  if (!member) return;
+
+  const imgEl = document.getElementById("team-modal-img");
+  const fallbackEl = document.getElementById("team-modal-fallback");
+  const tagEl = document.getElementById("team-modal-tag");
+  const counterEl = document.getElementById("team-modal-counter");
+  const nameEl = document.getElementById("team-modal-name");
+  const roleEl = document.getElementById("team-modal-role");
+  const summaryEl = document.getElementById("team-modal-summary");
+  const listEl = document.getElementById("team-modal-contributions");
+
+  if (fallbackEl) fallbackEl.textContent = member.initials;
+  if (imgEl) {
+    if (member.photo) {
+      imgEl.style.display = "block";
+      imgEl.onerror = () => {
+        imgEl.style.display = "none";
+      };
+      imgEl.src = member.photo;
+      imgEl.alt = `${member.name} full portrait`;
+    } else {
+      imgEl.style.display = "none";
+      imgEl.removeAttribute("src");
+    }
+  }
+
+  if (tagEl) {
+    tagEl.textContent = member.badge;
+    tagEl.className = `tag ${member.badge === "TEAM LEAD" ? "tag-green" : "tag-blue"}`;
+  }
+  if (counterEl) counterEl.textContent = `${activeTeamIndex + 1} / ${STATE.team.length}`;
+  if (nameEl) nameEl.textContent = member.name;
+  if (roleEl) roleEl.textContent = member.role;
+  if (summaryEl) summaryEl.textContent = member.summary;
+  if (listEl) {
+    listEl.innerHTML = member.contributions.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  }
+}
+
+// =========================================================
+// INITIALIZATION & GLOBAL KEYBOARD / DEEP LINKS
 // =========================================================
 async function loadBaseData() {
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -951,15 +1579,14 @@ async function loadBaseData() {
 }
 
 async function init() {
+  loadTeamData();
+  renderTeamShowcase();
   await loadBaseData();
   updateAuthButtons();
   updateWelcomeKPIs(true);
   applySimulatorPreset("normal");
 }
 
-// =========================================================
-// UX HELPERS: share link, CSV export, keyboard, deep link
-// =========================================================
 function copyProjectLink() {
   if (!STATE.selectedId) return;
   const url = `${location.origin}${location.pathname}#project-${encodeURIComponent(STATE.selectedId)}`;
@@ -983,184 +1610,13 @@ function exportCSV() {
   showToast(`Exported ${rows.length - 1} project(s)`);
 }
 
-// =========================================================
-// TEAM MEMBER PROFILE & CONTRIBUTIONS LIGHTBOX
-// =========================================================
-const TEAM_MEMBERS = [
-  {
-    key: "denzel",
-    name: "Denzel Balbin",
-    role: "Project Manager | UI/UX",
-    badge: "TEAM LEAD",
-    initials: "DB",
-    photo: "./team-denzel.jpg",
-    summary:
-      "Leads product direction, interface architecture, and end-to-end visual design for the Lantad Land Purchase Price Checker.",
-    contributions: [
-      "Directed overall project roadmap, task delegation, and milestone reviews across the 7-member team.",
-      "Designed the 5-color monochromatic civic palette, frosted-glass hero layout, and responsive typography system.",
-      "Architected the interactive Public Price Benchmark Simulator and slide-over parcel inspection drawer.",
-    ],
-  },
-  {
-    key: "jomari",
-    name: "Jomari Academia",
-    role: "Map Integration",
-    badge: "CORE TEAM",
-    initials: "JA",
-    photo: "./team-jomari.jpg",
-    summary:
-      "Engineered the interactive geospatial map canvas and pin synchronization for Quezon City and Pasig City land records.",
-    contributions: [
-      "Integrated Leaflet.js with OpenStreetMap layers for zero-key geospatial parcel visualization.",
-      "Built color-coded benchmark markers, automatic bounding-box framing, and quick QC/Pasig camera controls.",
-      "Connected sidebar project cards with two-way map pin highlighting and rich site-photo hover tooltips.",
-    ],
-  },
-  {
-    key: "tristan",
-    name: "Tristan Aragon",
-    role: "Member",
-    badge: "CORE TEAM",
-    initials: "TA",
-    photo: "./team-tristan.jpg",
-    summary:
-      "Supported frontend component styling, cross-device layout verification, and prototype usability checks.",
-    contributions: [
-      "Tested responsive grid behavior across desktop, tablet, and mobile viewports.",
-      "Assisted in reviewing navigation flows between the Landing Page, About Us view, and Map Explorer.",
-      "Contributed feedback during team design iterations to keep civic metrics clear for first-time visitors.",
-    ],
-  },
-  {
-    key: "dimart",
-    name: "Dimart Cebuano",
-    role: "Backend Developer",
-    badge: "CORE TEAM",
-    initials: "DC",
-    photo: "./team-dimart.jpg",
-    summary:
-      "Developed the data normalization pipeline, automated benchmark calculation engine, and Admin JSON repository.",
-    contributions: [
-      "Implemented the automated 0.5× – 2.0× market-value threshold check and per-square-meter variance math.",
-      "Built full CRUD management, browser storage persistence, and JSON/CSV import-export utilities for staff.",
-      "Engineered multi-criteria search, status filtering, sorting, and direct shareable project deep links.",
-    ],
-  },
-  {
-    key: "zhereline",
-    name: "Zhereline Manalo",
-    role: "Documentation & Quality Assurance",
-    badge: "CORE TEAM",
-    initials: "ZM",
-    photo: "./team-zhereline.jpg",
-    summary:
-      "Led project documentation, transparency disclosures, and end-to-end quality assurance across all prototype screens.",
-    contributions: [
-      "Authored project documentation, methodology explanations, and public audit disclaimers.",
-      "Executed QA test cases on benchmark flagging thresholds, login validation, and admin form inputs.",
-      "Verified WCAG AA color contrast, keyboard focus rings, and screen-reader labels across views.",
-    ],
-  },
-  {
-    key: "brayden",
-    name: "Brayden Naral",
-    role: "Data Gatherer",
-    badge: "CORE TEAM",
-    initials: "BN",
-    photo: "./team-brayden.jpg",
-    summary:
-      "Compiled and structured public land-acquisition ordinances, parcel measurements, and benchmark rates.",
-    contributions: [
-      "Gathered municipal ordinance records, lot areas, and declared contract amounts for Pasig City and Quezon City.",
-      "Researched neighborhood zonal/market rates per square meter and verified barangay GPS coordinates.",
-      "Curated site reference photos and official government full-disclosure portal links.",
-    ],
-  },
-  {
-    key: "gian",
-    name: "Gian Parilla",
-    role: "Member",
-    badge: "CORE TEAM",
-    initials: "GP",
-    photo: "./team-gian.jpg",
-    summary:
-      "Assisted with municipal procurement research, barangay location verification, and prototype review.",
-    contributions: [
-      "Supported data cross-checking for barangay names, parcel descriptions, and reference sources.",
-      "Participated in end-to-end prototype walkthroughs to verify map pin accuracy and card details.",
-      "Assisted with presentation preparation and final deployment readiness checks.",
-    ],
-  },
-];
-
-let activeTeamIndex = 0;
-
-function openTeamModal(memberKey) {
-  const idx = TEAM_MEMBERS.findIndex((m) => m.key === memberKey);
-  if (idx === -1) return;
-  activeTeamIndex = idx;
-  renderTeamModal();
-  const modal = document.getElementById("team-modal");
-  if (modal) modal.classList.remove("hidden");
-}
-
-function closeTeamModal() {
-  const modal = document.getElementById("team-modal");
-  if (modal) modal.classList.add("hidden");
-}
-
-function stepTeamModal(delta) {
-  activeTeamIndex = (activeTeamIndex + delta + TEAM_MEMBERS.length) % TEAM_MEMBERS.length;
-  renderTeamModal();
-}
-
-function renderTeamModal() {
-  const member = TEAM_MEMBERS[activeTeamIndex];
-  if (!member) return;
-
-  const imgEl = document.getElementById("team-modal-img");
-  const fallbackEl = document.getElementById("team-modal-fallback");
-  const tagEl = document.getElementById("team-modal-tag");
-  const counterEl = document.getElementById("team-modal-counter");
-  const nameEl = document.getElementById("team-modal-name");
-  const roleEl = document.getElementById("team-modal-role");
-  const summaryEl = document.getElementById("team-modal-summary");
-  const listEl = document.getElementById("team-modal-contributions");
-
-  if (fallbackEl) fallbackEl.textContent = member.initials;
-  if (imgEl) {
-    imgEl.style.display = "block";
-    imgEl.onerror = () => {
-      imgEl.style.display = "none";
-    };
-    imgEl.src = member.photo;
-    imgEl.alt = `${member.name} full portrait`;
-  }
-
-  if (tagEl) {
-    tagEl.textContent = member.badge;
-    tagEl.className = `tag ${member.badge === "TEAM LEAD" ? "tag-green" : "tag-blue"}`;
-  }
-  if (counterEl) counterEl.textContent = `${activeTeamIndex + 1} / ${TEAM_MEMBERS.length}`;
-  if (nameEl) nameEl.textContent = member.name;
-  if (roleEl) roleEl.textContent = member.role;
-  if (summaryEl) summaryEl.textContent = member.summary;
-  if (listEl) {
-    listEl.innerHTML = member.contributions.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
-  }
-}
-
-document.querySelectorAll('.member-card[role="button"]').forEach((card) => {
-  card.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      openTeamModal(card.dataset.member);
-    }
-  });
-});
-
 document.addEventListener("keydown", (e) => {
+  const teamEditModal = document.getElementById("team-edit-modal");
+  if (teamEditModal && !teamEditModal.classList.contains("hidden")) {
+    if (e.key === "Escape") return closeTeamEditModal();
+    return;
+  }
+
   const teamModal = document.getElementById("team-modal");
   const isTeamOpen = teamModal && !teamModal.classList.contains("hidden");
 
