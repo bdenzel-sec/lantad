@@ -983,7 +983,194 @@ function exportCSV() {
   showToast(`Exported ${rows.length - 1} project(s)`);
 }
 
+// =========================================================
+// TEAM MEMBER PROFILE & CONTRIBUTIONS LIGHTBOX
+// =========================================================
+const TEAM_MEMBERS = [
+  {
+    key: "denzel",
+    name: "Denzel Balbin",
+    role: "Project Manager | UI/UX",
+    badge: "TEAM LEAD",
+    initials: "DB",
+    photo: "./team-denzel.jpg",
+    summary:
+      "Leads product direction, interface architecture, and end-to-end visual design for the Lantad Land Purchase Price Checker.",
+    contributions: [
+      "Directed overall project roadmap, task delegation, and milestone reviews across the 7-member team.",
+      "Designed the 5-color monochromatic civic palette, frosted-glass hero layout, and responsive typography system.",
+      "Architected the interactive Public Price Benchmark Simulator and slide-over parcel inspection drawer.",
+    ],
+  },
+  {
+    key: "jomari",
+    name: "Jomari Academia",
+    role: "Map Integration",
+    badge: "CORE TEAM",
+    initials: "JA",
+    photo: "./team-jomari.jpg",
+    summary:
+      "Engineered the interactive geospatial map canvas and pin synchronization for Quezon City and Pasig City land records.",
+    contributions: [
+      "Integrated Leaflet.js with OpenStreetMap layers for zero-key geospatial parcel visualization.",
+      "Built color-coded benchmark markers, automatic bounding-box framing, and quick QC/Pasig camera controls.",
+      "Connected sidebar project cards with two-way map pin highlighting and rich site-photo hover tooltips.",
+    ],
+  },
+  {
+    key: "tristan",
+    name: "Tristan Aragon",
+    role: "Member",
+    badge: "CORE TEAM",
+    initials: "TA",
+    photo: "./team-tristan.jpg",
+    summary:
+      "Supported frontend component styling, cross-device layout verification, and prototype usability checks.",
+    contributions: [
+      "Tested responsive grid behavior across desktop, tablet, and mobile viewports.",
+      "Assisted in reviewing navigation flows between the Landing Page, About Us view, and Map Explorer.",
+      "Contributed feedback during team design iterations to keep civic metrics clear for first-time visitors.",
+    ],
+  },
+  {
+    key: "dimart",
+    name: "Dimart Cebuano",
+    role: "Backend Developer",
+    badge: "CORE TEAM",
+    initials: "DC",
+    photo: "./team-dimart.jpg",
+    summary:
+      "Developed the data normalization pipeline, automated benchmark calculation engine, and Admin JSON repository.",
+    contributions: [
+      "Implemented the automated 0.5× – 2.0× market-value threshold check and per-square-meter variance math.",
+      "Built full CRUD management, browser storage persistence, and JSON/CSV import-export utilities for staff.",
+      "Engineered multi-criteria search, status filtering, sorting, and direct shareable project deep links.",
+    ],
+  },
+  {
+    key: "zhereline",
+    name: "Zhereline Manalo",
+    role: "Documentation & Quality Assurance",
+    badge: "CORE TEAM",
+    initials: "ZM",
+    photo: "./team-zhereline.jpg",
+    summary:
+      "Led project documentation, transparency disclosures, and end-to-end quality assurance across all prototype screens.",
+    contributions: [
+      "Authored project documentation, methodology explanations, and public audit disclaimers.",
+      "Executed QA test cases on benchmark flagging thresholds, login validation, and admin form inputs.",
+      "Verified WCAG AA color contrast, keyboard focus rings, and screen-reader labels across views.",
+    ],
+  },
+  {
+    key: "brayden",
+    name: "Brayden Naral",
+    role: "Data Gatherer",
+    badge: "CORE TEAM",
+    initials: "BN",
+    photo: "./team-brayden.jpg",
+    summary:
+      "Compiled and structured public land-acquisition ordinances, parcel measurements, and benchmark rates.",
+    contributions: [
+      "Gathered municipal ordinance records, lot areas, and declared contract amounts for Pasig City and Quezon City.",
+      "Researched neighborhood zonal/market rates per square meter and verified barangay GPS coordinates.",
+      "Curated site reference photos and official government full-disclosure portal links.",
+    ],
+  },
+  {
+    key: "gian",
+    name: "Gian Parilla",
+    role: "Member",
+    badge: "CORE TEAM",
+    initials: "GP",
+    photo: "./team-gian.jpg",
+    summary:
+      "Assisted with municipal procurement research, barangay location verification, and prototype review.",
+    contributions: [
+      "Supported data cross-checking for barangay names, parcel descriptions, and reference sources.",
+      "Participated in end-to-end prototype walkthroughs to verify map pin accuracy and card details.",
+      "Assisted with presentation preparation and final deployment readiness checks.",
+    ],
+  },
+];
+
+let activeTeamIndex = 0;
+
+function openTeamModal(memberKey) {
+  const idx = TEAM_MEMBERS.findIndex((m) => m.key === memberKey);
+  if (idx === -1) return;
+  activeTeamIndex = idx;
+  renderTeamModal();
+  const modal = document.getElementById("team-modal");
+  if (modal) modal.classList.remove("hidden");
+}
+
+function closeTeamModal() {
+  const modal = document.getElementById("team-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function stepTeamModal(delta) {
+  activeTeamIndex = (activeTeamIndex + delta + TEAM_MEMBERS.length) % TEAM_MEMBERS.length;
+  renderTeamModal();
+}
+
+function renderTeamModal() {
+  const member = TEAM_MEMBERS[activeTeamIndex];
+  if (!member) return;
+
+  const imgEl = document.getElementById("team-modal-img");
+  const fallbackEl = document.getElementById("team-modal-fallback");
+  const tagEl = document.getElementById("team-modal-tag");
+  const counterEl = document.getElementById("team-modal-counter");
+  const nameEl = document.getElementById("team-modal-name");
+  const roleEl = document.getElementById("team-modal-role");
+  const summaryEl = document.getElementById("team-modal-summary");
+  const listEl = document.getElementById("team-modal-contributions");
+
+  if (fallbackEl) fallbackEl.textContent = member.initials;
+  if (imgEl) {
+    imgEl.style.display = "block";
+    imgEl.onerror = () => {
+      imgEl.style.display = "none";
+    };
+    imgEl.src = member.photo;
+    imgEl.alt = `${member.name} full portrait`;
+  }
+
+  if (tagEl) {
+    tagEl.textContent = member.badge;
+    tagEl.className = `tag ${member.badge === "TEAM LEAD" ? "tag-green" : "tag-blue"}`;
+  }
+  if (counterEl) counterEl.textContent = `${activeTeamIndex + 1} / ${TEAM_MEMBERS.length}`;
+  if (nameEl) nameEl.textContent = member.name;
+  if (roleEl) roleEl.textContent = member.role;
+  if (summaryEl) summaryEl.textContent = member.summary;
+  if (listEl) {
+    listEl.innerHTML = member.contributions.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  }
+}
+
+document.querySelectorAll('.member-card[role="button"]').forEach((card) => {
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openTeamModal(card.dataset.member);
+    }
+  });
+});
+
 document.addEventListener("keydown", (e) => {
+  const teamModal = document.getElementById("team-modal");
+  const isTeamOpen = teamModal && !teamModal.classList.contains("hidden");
+
+  if (isTeamOpen) {
+    if (e.key === "Escape") return closeTeamModal();
+    if (e.key === "ArrowLeft") return stepTeamModal(-1);
+    if (e.key === "ArrowRight") return stepTeamModal(1);
+    return;
+  }
+
   if (e.key !== "Escape") return;
   const modal = document.getElementById("project-modal");
   if (modal && !modal.classList.contains("hidden")) return closeProjectModal();
