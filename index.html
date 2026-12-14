@@ -63,9 +63,7 @@
         <nav class="public-nav-menu" id="public-nav-menu" aria-label="Primary Navigation">
           <button type="button" class="nav-link-btn" onclick="openExplorerWithCity('All')">Explore Map</button>
           <button type="button" class="nav-link-btn" onclick="scrollToSection('how-it-works')">How It Works</button>
-          <button type="button" class="nav-link-btn" onclick="scrollToSection('how-it-works')">How It Works</button>
           <button type="button" class="nav-link-btn" onclick="scrollToSection('price-simulator')">Price Simulator</button>
-          <button type="button" class="nav-link-btn" onclick="scrollToSection('methodology-sources')">Data &amp; Methodology</button>
           <button type="button" class="nav-link-btn" onclick="scrollToSection('methodology-sources')">Data &amp; Methodology</button>
           <button type="button" class="nav-link-btn" onclick="showView('about')">About Us</button>
           <button type="button" class="staff-login-link" onclick="showView('login')">Staff Login</button>
@@ -138,29 +136,29 @@
             </div>
 
             <div class="summary-kpi-grid">
-              <div class="summary-kpi kpi-neutral">
+              <button type="button" class="summary-kpi summary-kpi-btn kpi-neutral" onclick="openExplorerWithStatus('All')">
                 <span class="summary-kpi-label">TRACKED LAND PROJECTS</span>
                 <strong id="kpi-total" class="summary-kpi-value mono">--</strong>
-                <span class="summary-kpi-sub">Across QC &amp; Pasig</span>
-              </div>
+                <span class="summary-kpi-sub">View all on map &rarr;</span>
+              </button>
 
-              <div class="summary-kpi kpi-green">
+              <button type="button" class="summary-kpi summary-kpi-btn kpi-green" onclick="openExplorerWithStatus('Within Market Range')">
                 <span class="summary-kpi-label">WITHIN MARKET RANGE</span>
                 <strong id="kpi-normal" class="summary-kpi-value mono">--</strong>
-                <span class="summary-kpi-sub">Matches local benchmark</span>
-              </div>
+                <span class="summary-kpi-sub">Filter green pins &rarr;</span>
+              </button>
 
-              <div class="summary-kpi kpi-red">
+              <button type="button" class="summary-kpi summary-kpi-btn kpi-red" onclick="openExplorerWithStatus('Flagged for Review')">
                 <span class="summary-kpi-label">FLAGGED FOR REVIEW</span>
                 <strong id="kpi-flagged" class="summary-kpi-value mono">--</strong>
-                <span class="summary-kpi-sub">Outside range &mdash; audit</span>
-              </div>
+                <span class="summary-kpi-sub">Inspect outliers &rarr;</span>
+              </button>
 
-              <div class="summary-kpi kpi-neutral">
+              <button type="button" class="summary-kpi summary-kpi-btn kpi-neutral" onclick="openExplorerWithStatus('All')">
                 <span class="summary-kpi-label">TOTAL DECLARED VALUE</span>
                 <strong id="kpi-value" class="summary-kpi-value mono">--</strong>
-                <span class="summary-kpi-sub">Combined contract value</span>
-              </div>
+                <span class="summary-kpi-sub">Explore contracts &rarr;</span>
+              </button>
             </div>
 
             <div class="summary-card-foot">
@@ -216,6 +214,108 @@
             <h3>Inspect Flagged Projects</h3>
             <p>Click any pin or sidebar card to review price variance, lot size breakdown, and links to public records.</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Public Tool: What-If Land Price Checker Simulator -->
+    <section class="simulator-band" id="price-simulator" aria-labelledby="simulator-heading">
+      <div class="welcome-shell">
+        <div class="section-header-block">
+          <span class="how-eyebrow" id="simulator-heading">INTERACTIVE PRICE SIMULATOR</span>
+          <h2 class="section-heading">Test Any Public Land Purchase Against the 0.5&times; &ndash; 2.0&times; Benchmark</h2>
+        </div>
+
+        <div class="sim-grid">
+          <!-- Left: Controls & Quick Scenarios -->
+          <div class="sim-controls-card">
+            <div class="sim-presets-wrap">
+              <span class="sim-mini-label">TRY A SAMPLE SCENARIO:</span>
+              <div class="sim-presets" role="group" aria-label="Sample land purchase scenarios">
+                <button type="button" class="sim-preset-btn active" data-preset="normal" onclick="applySimulatorPreset('normal')">
+                  Pasig Normal (1.00&times;)
+                </button>
+                <button type="button" class="sim-preset-btn" data-preset="overpriced" onclick="applySimulatorPreset('overpriced')">
+                  QC Flagged High (3.20&times;)
+                </button>
+                <button type="button" class="sim-preset-btn" data-preset="undervalued" onclick="applySimulatorPreset('undervalued')">
+                  Pasig Flagged Low (0.30&times;)
+                </button>
+              </div>
+            </div>
+
+            <div class="sim-control-row">
+              <div class="sim-label-row">
+                <label for="sim-area">Lot Area (sq m)</label>
+                <input type="number" id="sim-area" class="sim-num-input mono" min="50" max="25000" step="10" value="822" oninput="updatePriceSimulator('input')" />
+              </div>
+              <input type="range" id="sim-area-range" class="sim-slider" min="100" max="15000" step="10" value="822" aria-label="Lot Area slider" oninput="updatePriceSimulator('range')" />
+            </div>
+
+            <div class="sim-control-row">
+              <div class="sim-label-row">
+                <label for="sim-rate">Local Market Rate (PHP / sq m)</label>
+                <input type="number" id="sim-rate" class="sim-num-input mono" min="1000" max="100000" step="500" value="14000" oninput="updatePriceSimulator('input')" />
+              </div>
+              <input type="range" id="sim-rate-range" class="sim-slider" min="5000" max="50000" step="500" value="14000" aria-label="Market rate slider" oninput="updatePriceSimulator('range')" />
+            </div>
+
+            <div class="sim-control-row">
+              <div class="sim-label-row">
+                <label for="sim-declared">Declared Contract Price (PHP)</label>
+                <input type="number" id="sim-declared" class="sim-num-input mono" min="100000" max="500000000" step="100000" value="11508000" oninput="updatePriceSimulator('input')" />
+              </div>
+              <input type="range" id="sim-declared-range" class="sim-slider" min="1000000" max="200000000" step="250000" value="11508000" aria-label="Declared price slider" oninput="updatePriceSimulator('range')" />
+            </div>
+          </div>
+
+          <!-- Right: Live Audit Output -->
+          <div class="sim-result-card" aria-live="polite">
+            <div class="sim-result-top">
+              <span id="sim-status-badge" class="tag tag-green">Within Market Range</span>
+              <span id="sim-ratio-badge" class="mono sim-ratio-pill">1.00&times; benchmark</span>
+            </div>
+
+            <p id="sim-summary-text" class="sim-summary-text">
+              Declared price aligns with typical neighborhood land rates (inside the 0.5&times; &ndash; 2.0&times; acceptable band).
+            </p>
+
+            <div class="range-visual">
+              <div class="bar-row">
+                <div class="bar-meta">
+                  <span>Acceptable Ceiling (2.0&times; Market)</span>
+                  <strong id="sim-max-text" class="mono">&#8369;23,016,000</strong>
+                </div>
+                <div class="bar-track"><div id="sim-bar-market" class="bar-fill bar-green" style="width:100%;"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-meta">
+                  <span>Simulated Declared Price</span>
+                  <strong id="sim-declared-text" class="mono">&#8369;11,508,000</strong>
+                </div>
+                <div class="bar-track"><div id="sim-bar-declared" class="bar-fill bar-green" style="width:50%;"></div></div>
+              </div>
+            </div>
+
+            <div class="sim-metrics-grid">
+              <div class="sim-metric">
+                <span>EST. MARKET VALUE</span>
+                <strong id="sim-market-val" class="mono">&#8369;11,508,000</strong>
+              </div>
+              <div class="sim-metric">
+                <span>ACCEPTABLE RANGE</span>
+                <strong id="sim-range-val" class="mono">&#8369;5.75M &ndash; &#8369;23.02M</strong>
+              </div>
+              <div class="sim-metric">
+                <span>EFFECTIVE &#8369;/SQ M</span>
+                <strong id="sim-derived-rate" class="mono">&#8369;14,000 / sq m</strong>
+              </div>
+              <div class="sim-metric">
+                <span>MARKET VARIANCE</span>
+                <strong id="sim-variance-pct" class="mono">0%</strong>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
