@@ -327,3 +327,179 @@ body,
 .hero-summary-card {
   background: rgba(6, 48, 96, 0.58);
 }
+
+/* ---------- Clickable Hero KPI Cards ---------- */
+.summary-kpi-btn {
+  appearance: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: transform .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.summary-kpi-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(239, 243, 255, 0.72);
+  box-shadow: 0 8px 20px rgba(3, 22, 48, 0.28);
+}
+.summary-kpi-btn:active {
+  transform: translateY(0) scale(.98);
+}
+
+/* ---------- Two-Way Sidebar <-> Map Hover Sync ---------- */
+.project-card.is-hovered {
+  transform: translateY(-2px);
+  border-color: var(--palette-blue);
+  background: #F4F9FF;
+  box-shadow: var(--shadow-2);
+}
+
+/* ---------- Interactive Public Price Simulator ---------- */
+.simulator-band {
+  padding: clamp(28px, 4.5vh, 48px) 0;
+  background: #FFFFFF;
+  border-top: 1px solid var(--palette-sky-pale);
+  border-bottom: 1px solid var(--palette-sky-pale);
+}
+.sim-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(20px, 3vw, 32px);
+  align-items: stretch;
+}
+.sim-controls-card,
+.sim-result-card {
+  background: var(--palette-ice);
+  border: 1.5px solid var(--palette-sky-pale);
+  border-radius: 16px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sim-result-card {
+  background: #F8FBFF;
+  justify-content: space-between;
+}
+.sim-mini-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.sim-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sim-preset-btn {
+  padding: 6px 12px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--palette-sky-pale);
+  background: #FFFFFF;
+  color: var(--palette-cobalt);
+  font: 600 12px/1.2 inherit;
+  cursor: pointer;
+  transition: all .16s var(--ease);
+}
+.sim-preset-btn:hover {
+  border-color: var(--palette-blue);
+}
+.sim-preset-btn.active {
+  background: var(--palette-cobalt);
+  border-color: var(--palette-cobalt);
+  color: #FFFFFF;
+}
+.sim-control-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sim-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sim-label-row label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--palette-cobalt);
+}
+.sim-num-input {
+  width: 145px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--palette-sky-pale);
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: var(--palette-cobalt);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: right;
+}
+.sim-num-input:focus {
+  outline: none;
+  border-color: var(--palette-blue);
+  box-shadow: 0 0 0 3px rgba(107, 174, 214, 0.35);
+}
+.sim-slider {
+  width: 100%;
+  accent-color: var(--palette-cobalt);
+  cursor: pointer;
+}
+.sim-result-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sim-ratio-pill {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--palette-cobalt);
+  background: var(--palette-ice);
+  border: 1px solid var(--palette-sky-pale);
+  padding: 4px 10px;
+  border-radius: 9999px;
+}
+.sim-summary-text {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin: 0;
+}
+.sim-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sim-metric {
+  background: #FFFFFF;
+  border: 1px solid var(--palette-sky-pale);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.sim-metric span {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  margin-bottom: 3px;
+}
+.sim-metric strong {
+  font-size: 13.5px;
+  color: var(--palette-cobalt);
+}
+
+@media (max-width: 900px) {
+  .sim-grid {
+    grid-template-columns: 1fr;
+  }
+  .sim-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
