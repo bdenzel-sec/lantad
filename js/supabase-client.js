@@ -4,7 +4,7 @@
 
 const SUPABASE_CONFIG = {
   url: "https://jdxivfqlopbxdgfizgrq.supabase.co",
-  publishableKey: "PASTE_YOUR_sb_publishable_KEY_HERE",
+  publishableKey: "sb_publishable_LWpmLrDGs64Kh_lvXQp_DA_CdTXvRTG",
 };
 
 (function () {
