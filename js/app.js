@@ -151,7 +151,7 @@ function showView(viewName) {
   updateAuthButtons();
 
   if (viewName === "welcome") {
-    updateWelcomeKPIs();
+    updateWelcomeKPIs(false);
   } else if (viewName === "explorer") {
     initMap();
     setTimeout(() => {
@@ -227,9 +227,32 @@ function logout() {
 }
 
 // =========================================================
-// WELCOME KPIS & PRICE CHECK
+// WELCOME KPIS (WITH SMOOTH COUNT-UP) & PRICE CHECK
 // =========================================================
-function updateWelcomeKPIs() {
+function animateMetricValue(el, target, formatter, duration = 650) {
+  if (!el) return;
+  const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReduced || target === 0) {
+    el.textContent = formatter(target);
+    return;
+  }
+
+  const start = performance.now();
+  function step(now) {
+    const progress = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = Math.round(target * eased);
+    el.textContent = formatter(current);
+    if (progress < 1) {
+      requestAnimationFrame(step);
+    } else {
+      el.textContent = formatter(target);
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+function updateWelcomeKPIs(animate = false) {
   const total = STATE.projects.length;
   let normalCount = 0;
   let flaggedCount = 0;
@@ -242,10 +265,22 @@ function updateWelcomeKPIs() {
     else flaggedCount++;
   });
 
-  document.getElementById("kpi-total").textContent = total;
-  document.getElementById("kpi-normal").textContent = normalCount;
-  document.getElementById("kpi-flagged").textContent = flaggedCount;
-  document.getElementById("kpi-value").textContent = formatPHP(totalDeclared);
+  const elTotal = document.getElementById("kpi-total");
+  const elNormal = document.getElementById("kpi-normal");
+  const elFlagged = document.getElementById("kpi-flagged");
+  const elValue = document.getElementById("kpi-value");
+
+  if (animate) {
+    animateMetricValue(elTotal, total, (n) => String(n), 500);
+    animateMetricValue(elNormal, normalCount, (n) => String(n), 550);
+    animateMetricValue(elFlagged, flaggedCount, (n) => String(n), 550);
+    animateMetricValue(elValue, totalDeclared, formatPHP, 750);
+  } else {
+    if (elTotal) elTotal.textContent = total;
+    if (elNormal) elNormal.textContent = normalCount;
+    if (elFlagged) elFlagged.textContent = flaggedCount;
+    if (elValue) elValue.textContent = formatPHP(totalDeclared);
+  }
 }
 
 function runPriceCheck(notify = false) {
@@ -256,7 +291,7 @@ function runPriceCheck(notify = false) {
     pill.classList.add("checked");
   }
 
-  updateWelcomeKPIs();
+  updateWelcomeKPIs(false);
   renderExplorer(false);
   renderAdminTable();
 
@@ -397,6 +432,23 @@ function initMap() {
   }).addTo(STATE.map);
 
   STATE.markersLayer = L.layerGroup().addTo(STATE.map);
+}
+
+function focusMapArea(area) {
+  if (!STATE.map) return;
+  if (area === "Quezon City") {
+    STATE.map.flyTo([14.676, 121.068], 13, { duration: 0.6 });
+  } else if (area === "Pasig City") {
+    STATE.map.flyTo([14.565, 121.082], 13, { duration: 0.6 });
+  } else {
+    const filtered = getFilteredProjects();
+    if (filtered.length) {
+      const bounds = filtered.map((p) => [p.lat, p.lng]);
+      STATE.map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+    } else {
+      STATE.map.flyTo([14.605, 121.085], 12, { duration: 0.6 });
+    }
+  }
 }
 
 function setCityFilter(city) {
@@ -602,6 +654,20 @@ function openDrawer(project) {
   document.getElementById("drawer-city").textContent = project.city;
   document.getElementById("drawer-title").textContent = project.title;
 
+  // Populate site photo banner (accessible on both mobile tap and desktop click)
+  const photoEl = document.getElementById("drawer-photo");
+  const captionEl = document.getElementById("drawer-photo-caption");
+  if (photoEl && captionEl) {
+    const img = getProjectImage(project);
+    photoEl.onerror = () => {
+      photoEl.onerror = null;
+      photoEl.src = img.fallback;
+    };
+    photoEl.src = img.src;
+    photoEl.alt = `${project.barangay}, ${project.city} site preview`;
+    captionEl.textContent = `Brgy. ${project.barangay}, ${project.city} — Site Location Context`;
+  }
+
   const alertEl = document.getElementById("drawer-alert");
   if (!STATE.isChecked) {
     alertEl.className = "alert-box";
@@ -659,8 +725,28 @@ function closeDrawer() {
 }
 
 // =========================================================
-// ADMIN JSON REPOSITORY & MODAL
+// ADMIN JSON REPOSITORY & MODAL (WITH BARANGAY AUTO-FILL)
 // =========================================================
+const ADMIN_BARANGAY_PRESETS = {
+  "psg-san-nicolas": { city: "Pasig City", barangay: "San Nicolas", lat: 14.5592, lng: 121.0806, marketRate: 14000 },
+  "psg-kapitolyo": { city: "Pasig City", barangay: "Kapitolyo", lat: 14.5724, lng: 121.0598, marketRate: 18000 },
+  "psg-kalawaan": { city: "Pasig City", barangay: "Kalawaan", lat: 14.5518, lng: 121.0884, marketRate: 12000 },
+  "psg-pinagbuhatan": { city: "Pasig City", barangay: "Pinagbuhatan", lat: 14.5546, lng: 121.0972, marketRate: 16000 },
+  "qc-bagong-silangan": { city: "Quezon City", barangay: "Bagong Silangan", lat: 14.7042, lng: 121.1125, marketRate: 15000 },
+  "qc-commonwealth": { city: "Quezon City", barangay: "Commonwealth", lat: 14.6968, lng: 121.0844, marketRate: 22000 },
+};
+
+function applyAdminBarangayPreset(key) {
+  const preset = ADMIN_BARANGAY_PRESETS[key];
+  if (!preset) return;
+  document.getElementById("form-city").value = preset.city;
+  document.getElementById("form-barangay").value = preset.barangay;
+  document.getElementById("form-lat").value = preset.lat;
+  document.getElementById("form-lng").value = preset.lng;
+  document.getElementById("form-market-rate").value = preset.marketRate;
+  updateLiveFlagPreview();
+}
+
 function renderAdminTable() {
   const tbody = document.getElementById("admin-table-body");
   if (!tbody) return;
@@ -694,6 +780,8 @@ function openProjectModal(id = null) {
   const modal = document.getElementById("project-modal");
   const titleEl = document.getElementById("modal-title");
   document.getElementById("project-form").reset();
+  const presetSelect = document.getElementById("form-preset");
+  if (presetSelect) presetSelect.value = "";
 
   if (id) {
     const p = STATE.projects.find((item) => item.id === id);
@@ -708,11 +796,13 @@ function openProjectModal(id = null) {
     document.getElementById("form-area").value = p.area;
     document.getElementById("form-market-rate").value = p.marketRate;
     document.getElementById("form-declared").value = p.declared;
+    document.getElementById("form-image").value = p.image || "";
     document.getElementById("form-source").value = p.sources[0] || "";
     updateLiveFlagPreview();
   } else {
     titleEl.textContent = "Add Land Project";
     document.getElementById("form-id").value = "";
+    document.getElementById("form-image").value = "";
     document.getElementById("live-flag-preview").textContent =
       "Enter area, market rate, and declared price to preview the automated flag.";
   }
@@ -744,7 +834,7 @@ function saveProjectForm(event) {
   event.preventDefault();
   const existingId = document.getElementById("form-id").value;
   const sourceVal = document.getElementById("form-source").value.trim();
-  const existing = existingId ? STATE.projects.find((p) => p.id === existingId) : null;
+  const imageVal = document.getElementById("form-image").value.trim();
 
   const record = {
     id: existingId || `LNT-${Date.now().toString(36).toUpperCase()}`,
@@ -756,7 +846,7 @@ function saveProjectForm(event) {
     area: Number(document.getElementById("form-area").value),
     marketRate: Number(document.getElementById("form-market-rate").value),
     declared: Number(document.getElementById("form-declared").value),
-    image: existing?.image || "",
+    image: imageVal,
     sources: sourceVal ? [sourceVal] : [],
   };
 
@@ -771,7 +861,7 @@ function saveProjectForm(event) {
 
   saveToStorage();
   closeProjectModal();
-  updateWelcomeKPIs();
+  updateWelcomeKPIs(false);
   renderAdminTable();
   renderExplorer(false);
 }
@@ -780,7 +870,7 @@ function deleteProject(id) {
   if (!confirm("Delete this record? This cannot be undone.")) return;
   STATE.projects = STATE.projects.filter((p) => p.id !== id);
   saveToStorage();
-  updateWelcomeKPIs();
+  updateWelcomeKPIs(false);
   renderAdminTable();
   renderExplorer(false);
   showToast("Record deleted");
@@ -809,7 +899,7 @@ function importJSON(event) {
       if (!list.length) throw new Error("No records found");
       STATE.projects = list.map(normalizeProject);
       saveToStorage();
-      updateWelcomeKPIs();
+      updateWelcomeKPIs(false);
       renderAdminTable();
       renderExplorer(true);
       showToast(`Imported ${STATE.projects.length} record(s)`);
@@ -824,7 +914,7 @@ function importJSON(event) {
 async function resetToBaseData() {
   localStorage.removeItem(STORAGE_KEY);
   await loadBaseData();
-  updateWelcomeKPIs();
+  updateWelcomeKPIs(false);
   renderAdminTable();
   renderExplorer(true);
   showToast("Reset to base data/land_projects.json");
@@ -863,7 +953,7 @@ async function loadBaseData() {
 async function init() {
   await loadBaseData();
   updateAuthButtons();
-  updateWelcomeKPIs();
+  updateWelcomeKPIs(true);
   applySimulatorPreset("normal");
 }
 
