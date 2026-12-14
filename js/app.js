@@ -11,6 +11,8 @@ const STATE = {
   isLoggedIn: localStorage.getItem(AUTH_KEY) === "true",
   map: null,
   markersLayer: null,
+  markerById: {},
+  cardById: {},
 };
 
 // Formatters
@@ -20,12 +22,23 @@ const phpFormatter = new Intl.NumberFormat("en-PH", {
   maximumFractionDigits: 0,
 });
 
+const compactPhpFormatter = new Intl.NumberFormat("en-PH", {
+  style: "currency",
+  currency: "PHP",
+  notation: "compact",
+  maximumFractionDigits: 2,
+});
+
 const numFormatter = new Intl.NumberFormat("en-PH", {
   maximumFractionDigits: 2,
 });
 
 function formatPHP(val) {
   return Number.isFinite(val) ? phpFormatter.format(val) : "—";
+}
+
+function formatCompactPHP(val) {
+  return Number.isFinite(val) ? compactPhpFormatter.format(val) : "—";
 }
 
 function escapeHtml(str) {
@@ -158,6 +171,26 @@ function openExplorerWithCity(city) {
   showView("explorer");
 }
 
+function openExplorerWithStatus(status) {
+  STATE.cityFilter = "All";
+  STATE.statusFilter = status;
+  if (status !== "All" && !STATE.isChecked) {
+    STATE.isChecked = true;
+    const pill = document.getElementById("check-status-pill");
+    if (pill) {
+      pill.textContent = "Checked (0.5× – 2.0×)";
+      pill.classList.add("checked");
+    }
+  }
+  document.querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.city === "All");
+  });
+  document.querySelectorAll(".status-pills .pill").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.status === status);
+  });
+  showView("explorer");
+}
+
 function updateAuthButtons() {
   const navBtn = document.getElementById("nav-auth-btn");
   if (navBtn) {
@@ -236,6 +269,114 @@ function runPriceCheck(notify = false) {
     const flagged = STATE.projects.filter((p) => !evaluateProject(p).isNormal).length;
     showToast(`Price check complete: ${flagged} project(s) flagged for review.`);
   }
+}
+
+// =========================================================
+// PUBLIC INTERACTIVE PRICE CHECKER SIMULATOR
+// =========================================================
+const SIM_PRESETS = {
+  normal: { area: 822, rate: 14000, declared: 11508000 },
+  overpriced: { area: 1200, rate: 15000, declared: 57600000 },
+  undervalued: { area: 2400, rate: 16000, declared: 11520000 },
+};
+
+function applySimulatorPreset(presetKey) {
+  const preset = SIM_PRESETS[presetKey];
+  if (!preset) return;
+
+  document.querySelectorAll(".sim-preset-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.preset === presetKey);
+  });
+
+  const areaEl = document.getElementById("sim-area");
+  const areaRange = document.getElementById("sim-area-range");
+  const rateEl = document.getElementById("sim-rate");
+  const rateRange = document.getElementById("sim-rate-range");
+  const declEl = document.getElementById("sim-declared");
+  const declRange = document.getElementById("sim-declared-range");
+
+  if (!areaEl) return;
+  areaEl.value = preset.area;
+  areaRange.value = Math.min(15000, preset.area);
+  rateEl.value = preset.rate;
+  rateRange.value = Math.min(50000, preset.rate);
+  declEl.value = preset.declared;
+  declRange.value = Math.min(200000000, preset.declared);
+
+  updatePriceSimulator("preset");
+}
+
+function updatePriceSimulator(source = "input") {
+  const areaEl = document.getElementById("sim-area");
+  const areaRange = document.getElementById("sim-area-range");
+  const rateEl = document.getElementById("sim-rate");
+  const rateRange = document.getElementById("sim-rate-range");
+  const declEl = document.getElementById("sim-declared");
+  const declRange = document.getElementById("sim-declared-range");
+  if (!areaEl || !rateEl || !declEl) return;
+
+  if (source !== "preset") {
+    document.querySelectorAll(".sim-preset-btn").forEach((b) => b.classList.remove("active"));
+  }
+
+  let area = source === "range" ? Number(areaRange.value) : Number(areaEl.value);
+  let rate = source === "range" ? Number(rateRange.value) : Number(rateEl.value);
+  let declared = source === "range" ? Number(declRange.value) : Number(declEl.value);
+
+  area = Math.max(1, Number.isFinite(area) ? area : 1);
+  rate = Math.max(1, Number.isFinite(rate) ? rate : 1);
+  declared = Math.max(0, Number.isFinite(declared) ? declared : 0);
+
+  if (source === "range") {
+    areaEl.value = area;
+    rateEl.value = rate;
+    declEl.value = declared;
+  } else if (source === "input") {
+    areaRange.value = Math.min(15000, Math.max(100, area));
+    rateRange.value = Math.min(50000, Math.max(5000, rate));
+    declRange.value = Math.min(200000000, Math.max(1000000, declared));
+  }
+
+  const marketVal = area * rate;
+  const minOk = marketVal * 0.5;
+  const maxOk = marketVal * 2.0;
+  const ratio = marketVal > 0 ? declared / marketVal : 0;
+  const derivedRate = area > 0 ? declared / area : 0;
+  const isNormal = declared >= minOk && declared <= maxOk;
+  const variancePct = marketVal > 0 ? ((declared - marketVal) / marketVal) * 100 : 0;
+
+  const badge = document.getElementById("sim-status-badge");
+  const ratioPill = document.getElementById("sim-ratio-badge");
+  const summaryEl = document.getElementById("sim-summary-text");
+  const barMarket = document.getElementById("sim-bar-market");
+  const barDeclared = document.getElementById("sim-bar-declared");
+
+  badge.className = `tag ${isNormal ? "tag-green" : "tag-red"}`;
+  badge.textContent = isNormal ? "Within Market Range" : "Flagged for Review";
+  ratioPill.textContent = `${ratio.toFixed(2)}× benchmark`;
+
+  if (isNormal) {
+    summaryEl.textContent =
+      "Declared price falls within the 0.5× – 2.0× neighborhood benchmark band and passes automated screening.";
+  } else if (declared > maxOk) {
+    summaryEl.textContent =
+      "Flagged: Declared price exceeds 2.0× of estimated local market value and warrants procurement audit.";
+  } else {
+    summaryEl.textContent =
+      "Flagged: Declared price is below 0.5× of estimated local market value and warrants valuation verification.";
+  }
+
+  const maxScale = Math.max(maxOk, declared, 1);
+  barMarket.style.width = `${Math.min(100, (maxOk / maxScale) * 100)}%`;
+  barDeclared.style.width = `${Math.min(100, (declared / maxScale) * 100)}%`;
+  barDeclared.className = `bar-fill ${isNormal ? "bar-green" : "bar-red"}`;
+
+  document.getElementById("sim-max-text").textContent = formatPHP(maxOk);
+  document.getElementById("sim-declared-text").textContent = formatPHP(declared);
+  document.getElementById("sim-market-val").textContent = formatPHP(marketVal);
+  document.getElementById("sim-range-val").textContent = `${formatCompactPHP(minOk)} – ${formatCompactPHP(maxOk)}`;
+  document.getElementById("sim-derived-rate").textContent = `${formatPHP(derivedRate)} / sq m`;
+  document.getElementById("sim-variance-pct").textContent = `${variancePct >= 0 ? "+" : ""}${variancePct.toFixed(0)}%`;
 }
 
 // =========================================================
@@ -327,6 +468,30 @@ function resetFilters() {
   renderExplorer(true);
 }
 
+// Two-way hover sync between sidebar cards and Leaflet pins
+function highlightProjectPair(projectId, isHovered) {
+  const card = STATE.cardById[projectId];
+  const marker = STATE.markerById[projectId];
+  const isSelected = STATE.selectedId === projectId;
+
+  if (card) {
+    card.classList.toggle("is-hovered", isHovered);
+  }
+  if (marker) {
+    marker.setRadius(isHovered ? 13 : isSelected ? 11 : 8);
+    marker.setStyle({
+      weight: isHovered ? 4 : 2.5,
+      color: isHovered ? "#FDE047" : "#FFFFFF",
+    });
+    if (isHovered) {
+      marker.bringToFront();
+      marker.openTooltip();
+    } else if (!isSelected) {
+      marker.closeTooltip();
+    }
+  }
+}
+
 function renderExplorer(fitBounds = false) {
   const listEl = document.getElementById("project-list");
   const countEl = document.getElementById("sidebar-count");
@@ -336,6 +501,8 @@ function renderExplorer(fitBounds = false) {
   countEl.textContent = `SHOWING ${filtered.length} LAND PROJECT${filtered.length === 1 ? "" : "S"}`;
 
   listEl.innerHTML = "";
+  STATE.markerById = {};
+  STATE.cardById = {};
   if (STATE.markersLayer) STATE.markersLayer.clearLayers();
 
   if (!filtered.length) {
@@ -369,7 +536,10 @@ function renderExplorer(fitBounds = false) {
       <div class="mono" style="font-size:13px;font-weight:600;margin-top:6px;">${formatPHP(p.declared)}</div>
     `;
     card.addEventListener("click", () => openDrawer(p));
+    card.addEventListener("mouseenter", () => highlightProjectPair(p.id, true));
+    card.addEventListener("mouseleave", () => highlightProjectPair(p.id, false));
     listEl.appendChild(card);
+    STATE.cardById[p.id] = card;
 
     if (STATE.map && STATE.markersLayer) {
       const color = !STATE.isChecked ? "#6BAED6" : evalRes.isNormal ? "#059669" : "#DC2626";
@@ -408,7 +578,14 @@ function renderExplorer(fitBounds = false) {
         offset: [0, -8],
         opacity: 1,
       });
+      marker.on("mouseover", () => {
+        highlightProjectPair(p.id, true);
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+      marker.on("mouseout", () => highlightProjectPair(p.id, false));
       marker.on("click", () => openDrawer(p));
+
+      STATE.markerById[p.id] = marker;
       bounds.push([p.lat, p.lng]);
     }
   });
@@ -687,6 +864,7 @@ async function init() {
   await loadBaseData();
   updateAuthButtons();
   updateWelcomeKPIs();
+  applySimulatorPreset("normal");
 }
 
 // =========================================================
