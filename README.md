@@ -191,7 +191,22 @@ The site is deployed on Vercel (`https://lantad.vercel.app`) and updates automat
 
 ---
 
-## Appendix
+## Appendix: Repository, API & Supporting Documents
 
-* [Project Notes (`docs/notes.md`)](./docs/notes.md)
-* [Base Land Projects Dataset (`data/land_projects.json`)](./data/land_projects.json)
+### Source Code Repository & Supporting System Documents
+- **GitHub Source Code Repository:** [bdenzel-sec/lantad](https://github.com/bdenzel-sec/lantad)
+- **Live Production Deployment (Vercel):** [lantad.vercel.app](https://lantad.vercel.app/)
+- **Database Schema & RLS Migration SQL:** [`supabase/migrations/second_pass_schema.sql`](https://github.com/bdenzel-sec/lantad/blob/main/supabase/migrations/second_pass_schema.sql)
+- **Supabase Client & API Wrapper (`window.LantadDB`):** [`js/supabase-client.js`](https://github.com/bdenzel-sec/lantad/blob/main/js/supabase-client.js)
+- **Baseline & Fallback Land Dataset (JSON):** [`data/land_projects.json`](https://github.com/bdenzel-sec/lantad/blob/main/data/land_projects.json)
+- **Project README & Setup Guide:** [`README.md`](https://github.com/bdenzel-sec/lantad/blob/main/README.md)
+- **Developer & Architecture Notes:** [`notes/notes.md`](https://github.com/bdenzel-sec/lantad/blob/main/notes/notes.md)
+- **Shared Google Drive Folder (Deck, Video, Docs):** [Google Drive Folder](https://drive.google.com/drive/folders/1XFcXt7Jhd-8AGt0UmCrur5lr0MAUNf0m)
+
+### API Documentation & External References
+- **Supabase REST API (PostgREST) & Database Documentation:** [Supabase API Docs](https://supabase.com/docs/guides/api)
+- **Supabase Auth & Row-Level Security (RLS) Documentation:** [Supabase RLS Docs](https://supabase.com/docs/guides/database/postgres/row-level-security)
+- **Leaflet.js Interactive Map API Documentation:** [Leaflet Reference](https://leafletjs.com/reference.html)
+- **OpenStreetMap Tile Usage & Attribution Guidelines:** [OpenStreetMap Copyright](https://www.openstreetmap.org/copyright)
+- **Vercel Deployment & Environment Variables Documentation:** [Vercel Docs](https://vercel.com/docs)
+- **Public Data Sources:** Pasig City 2025 Land Acquisition Ordinances (Ordinance No. 26, s. 2025; Ordinance No. 37-12, s. 2025) & Simulated Quezon City COA Audit Test Cases
