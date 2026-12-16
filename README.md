@@ -12,7 +12,7 @@ A public map of government land purchases in Quezon City and Pasig City. It comp
 | **GitHub repo** | https://github.com/bdenzel-sec/lantad |
 | **Video demo** | [Add Google Drive / YouTube link] |
 | **Presentation deck** | https://drive.google.com/file/d/1IUTSV6hfamBSNs4wWj6QHoKdym5mIGUB/view?usp=drivesdk |
-| **Written documentation** | [Priority Link] |
+| **Written documentation** | https://docs.google.com/document/d/1cVl8uYoXif0yK4D1_wWGCMT7jjbUUEb_W_XbbNf8iGs/edit?usp=drivesdk |
 | **Shared Drive folder** | https://drive.google.com/drive/folders/1XFcXt7Jhd-8AGt0UmCrur5lr0MAUNf0m |
 
 ---
