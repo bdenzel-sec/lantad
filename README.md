@@ -102,6 +102,9 @@ Browser UI (app.js) <-> LantadDB (supabase-client.js) <-> Supabase (PostgREST + 
 
 ---
 
+## Folder Structure
+
+```text
 lantad/
 ├── index.html
 ├── README.md
@@ -119,8 +122,8 @@ lantad/
 ├── docs/
 │   └── notes.md
 └── *.jpg (team member & site location photos)
-
 ```
+
 
 ---
 
