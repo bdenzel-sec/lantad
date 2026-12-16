@@ -154,7 +154,7 @@ const DEFAULT_TEAM_MEMBERS = [
       "Implemented the automated 0.5× – 2.0× market-value threshold check and per-square-meter variance math.",
       "Built full CRUD management, Supabase PostgreSQL persistence, and JSON/CSV import-export utilities for staff.",
       "Engineered multi-criteria search, status filtering, sorting, and direct shareable project deep links.",
-      "Edited and compiled the final system demonstration video.",
+      "Led video editing and final walkthrough production.",
     ],
     sortOrder: 3,
   },
